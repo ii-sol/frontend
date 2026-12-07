@@ -23,7 +23,10 @@ export function usePaperData(url, revision = 0, keepPrevious = false) {
       pending: true,
     }));
     baseInstance
-      .get(url, { signal: controller.signal })
+      .get(url, {
+        signal: controller.signal,
+        timeout: /\/(?:candles|quote|order-book)(?:\?|$)/.test(url) ? 10_000 : baseInstance.defaults.timeout,
+      })
       .then(({ data }) => {
         if (data?.success !== true) throw new Error("응답을 확인할 수 없어요.");
         if (!controller.signal.aborted) {
@@ -62,6 +65,7 @@ export function errorMessage(error) {
   const message = response?.error?.message ?? response?.message ?? response?.detail;
   if (typeof message === "string" && message.trim()) return message;
   if (error.response?.status === 503) return "시세 서비스를 잠시 이용할 수 없어요.";
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") return "응답이 지연되고 있어요. 잠시 뒤 다시 조회해 주세요.";
   if (!error.response) return "연결 상태를 확인하고 다시 시도해 주세요.";
   return "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 }

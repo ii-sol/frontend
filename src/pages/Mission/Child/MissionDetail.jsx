@@ -1,125 +1,155 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../../styles/GlobalStyles";
-import { fetchMissionDetail, acceptMissionRequest } from "../../../services/mission";
-import { setMissionData, deleteOngoingData } from "../../../store/reducers/Mission/mission";
-import { formatDate } from "../../../utils/formatDate";
-import { useSelector, useDispatch } from "react-redux";
+import React, { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
+import styled from "styled-components";
+import Header from "../../../components/common/Header";
+import { CommandIssue } from "../../../components/common/CommandPanel";
+import { missionDateFromApi, missionStatusNames } from "../../../components/Mission/missionDeadlineUtils";
+import { acceptMissionRequest, fetchMissionDetail } from "../../../services/mission";
+import { commandError, won } from "../../../services/command";
+import Sol from "~/assets/img/common/sdamSol.svg";
 
-import { normalizeNumber } from "../../../utils/normalizeNumber";
-
-import MissionImage from "~/assets/img/common/sdamSol.svg";
-
-import Header from "~/components/common/Header";
-
-const MissionDetail = () => {
-  const dispatch = useDispatch();
+export default function MissionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-
-  const mission = useSelector((state) => state.mission.missionData);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
+  const parents = useSelector((state) => state.user.userInfo?.familyInfo ?? []);
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState("");
+  const inFlight = useRef(false);
+  const current = result?.id === id && result.revision === revision ? result : null;
+  const mission = current?.mission;
+  const accepting = mission?.status === 2;
+  const active = mission?.status === 3;
+  const parentName = parents.find((parent) => String(parent.sn) === String(mission?.parentsSn))?.name ?? "보호자";
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const data = await fetchMissionDetail(id);
-        if (data) {
-          dispatch(setMissionData({ ...data }));
-        }
-      } catch (error) {
-        console.error("Error fetching mission detail:", error);
-      }
-    };
+    const controller = new AbortController();
+    fetchMissionDetail(id, controller.signal).then((data) => {
+      if (!data?.id || String(data.id) !== id) throw new Error("Invalid mission response");
+      if (!controller.signal.aborted) setResult({ id, revision, mission: data });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setResult({ id, revision, error: commandError(error, "미션을 불러오지 못했어요.") });
+    });
+    return () => controller.abort();
+  }, [id, revision]);
 
-    fetchData();
-  }, [dispatch, id]);
-
-  const csn = useSelector((state) => state.user.userInfo.sn);
-  const psn = mission.parentsSn;
-  const parentName = familyInfo.find((member) => member.sn === psn)?.name || "미확인";
-
-  const handleLeftClick = () => {
-    navigate("/mission");
-  };
-
-  const handleRejectClick = async () => {
-    const confirmReject = window.confirm("정말 그만할래요?");
-    if (confirmReject) {
-      try {
-        await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: false });
-        dispatch(deleteOngoingData(id));
-        navigate("/mission");
-      } catch (error) {
-        console.error("Error rejecting the mission:", error);
-      }
+  async function answer(choice) {
+    if (inFlight.current || !(accepting || active)) return;
+    if (active && !window.confirm(choice ? "미션을 완료했나요?" : "미션을 그만할까요?")) return;
+    inFlight.current = true;
+    setPending(true);
+    setIssue("");
+    try {
+      await acceptMissionRequest({
+        id: mission.id, childSn: mission.childSn, parentsSn: mission.parentsSn, answer: choice,
+      });
+      navigate("/mission");
+    } catch (error) {
+      setIssue(commandError(error, "응답을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      inFlight.current = false;
+      setPending(false);
     }
-  };
-
-  const handleAcceptClick = async () => {
-    const confirmAccept = window.confirm("미션을 완료했나요?");
-    if (confirmAccept) {
-      try {
-        const result = await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: true });
-        console.log(result);
-        dispatch(deleteOngoingData(id));
-        navigate("/mission");
-      } catch (error) {
-        console.error("Error completing the mission:", error);
-      }
-    }
-  };
+  }
 
   return (
-    <S.Container>
-      <Header left={"<"} onLeftClick={handleLeftClick} title={"미션"} />
-      <S.StepWrapper>
-        <CompleteContainer>
-          <StatusTag>진행중</StatusTag>
-          <Img src={MissionImage} alt="mission" />
-          <S.Question>{parentName} 의 미션</S.Question>
-          <S.CompleteCard>
-            <div>{mission.content}</div>
-            <div tw="text-[#154B9B]">{normalizeNumber(mission.price)}원</div>
-          </S.CompleteCard>
-          <div tw="text-xs font-bold">
-            미션 완료일 :<span tw="text-[#154B9B]">{formatDate(mission.dueDate)}</span>
-          </div>
-        </CompleteContainer>
-        <S.BottomBtnWrapper>
-          <S.rejectBtn onClick={handleRejectClick}>그만하기</S.rejectBtn>
-          <S.acceptBtn onClick={handleAcceptClick}>완료하기</S.acceptBtn>
-        </S.BottomBtnWrapper>
-      </S.StepWrapper>
-    </S.Container>
+    <Page>
+      <Header title="미션 상세" onLeftClick={pending ? undefined : () => navigate("/mission")} />
+      {!current && (
+        <Card className="isol-skeleton" role="status" aria-label="미션을 불러오는 중" aria-busy="true">
+          <div className="isol-skeleton-line" style={{ "--isol-line-width": "45%", "--isol-line-height": "24px" }} />
+          <div className="isol-skeleton-line" />
+          <div className="isol-skeleton-line" style={{ "--isol-line-width": "65%" }} />
+        </Card>
+      )}
+      {current?.error && (
+        <Card>
+          <CommandIssue role="alert">{current.error}</CommandIssue>
+          <button className="isol-back-link" type="button" onClick={() => setRevision((value) => value + 1)}>다시 조회</button>
+        </Card>
+      )}
+      {mission && (
+        <Card aria-labelledby="mission-content-title">
+          <Heading>
+            <div>
+              <span>{missionStatusNames[mission.status] ?? "상태 확인 중"}</span>
+              <h2 id="mission-content-title">{mission.content}</h2>
+            </div>
+            <img src={Sol} alt="" />
+          </Heading>
+          <Facts>
+            <div><dt>보호자</dt><dd>{parentName}</dd></div>
+            <div><dt>받을 용돈</dt><dd>{won(mission.price)}</dd></div>
+            <div><dt>완료일</dt><dd>{missionDateFromApi(mission.dueDate)}</dd></div>
+          </Facts>
+          {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
+          {(accepting || active) && (
+            <Actions>
+              <button type="button" disabled={pending} onClick={() => answer(false)}>{accepting ? "거절" : "그만하기"}</button>
+              <button type="button" disabled={pending} onClick={() => answer(true)}>
+                {pending ? "처리 중…" : accepting ? "수락" : "완료하기"}
+              </button>
+            </Actions>
+          )}
+        </Card>
+      )}
+    </Page>
   );
-};
+}
 
-export default MissionDetail;
-
-const CompleteContainer = styled.div`
-  ${tw`flex
-  flex-col
-  items-center
-  my-14
-  gap-2`}
+const Page = styled.main`
+  width: min(100%, 540px);
+  margin: 0 auto 24px;
 `;
 
-const StatusTag = styled.div`
-  font-size: 20px;
-  font-weight: 700;
-  color: #346bac;
-  background-color: #d5e0f1;
-  padding: 4px 8px;
-  margin: 3px 0px;
-  border-radius: 5px;
+const Card = styled.section`
+  display: grid;
+  gap: 16px;
+  padding: clamp(15px, 4vw, 23px);
+  border: 1px solid #d5e8f8;
+  border-radius: 24px;
+  background: #fafdff;
+  color: #17386a;
 `;
 
-const Img = styled.img`
-  width: 40%;
-  height: auto;
-  margin-top: 15px;
-  // box-shadow: 0px 0px 80px 0px rgba(151, 178, 221, 0.4);
+const Heading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  span { color: #39639a; font-size: 14px; font-weight: 650; }
+  h2 { font-size: clamp(21px, 6vw, 28px); font-weight: 750; overflow-wrap: anywhere; }
+  img { width: clamp(52px, 17vw, 84px); flex: none; }
+`;
+
+const Facts = styled.dl`
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: #eaf5ff;
+  font-size: 15px;
+
+  > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+  dt { color: #3a5882; }
+  dd { font-weight: 680; margin: 0; overflow-wrap: anywhere; }
+`;
+
+const Actions = styled.div`
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr);
+  gap: 8px;
+
+  button {
+    min-height: 48px;
+    padding: 8px;
+    border-radius: 14px;
+    background: #eaf5ff;
+    color: #285389;
+    font-weight: 700;
+  }
+  button:last-child { background: #285ca9; color: #fff; }
+  button:disabled { opacity: .65; }
 `;

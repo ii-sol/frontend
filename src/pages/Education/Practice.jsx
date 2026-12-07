@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { LuArrowRight, LuCalendarDays, LuCheck, LuCoins, LuScale, LuShieldCheck, LuWallet } from "react-icons/lu";
 import EducationLayout from "./EducationLayout";
 import { goalsPath } from "./educationApi";
+import moliIllustration from "../../assets/img/common/smartMoli.svg";
 
 const activities = [
   {
     title: "필요와 선택",
+    Icon: LuWallet,
     goal: "꼭 필요한 돈을 먼저 남겨요.",
     cases: [
       {
@@ -28,6 +31,7 @@ const activities = [
   },
   {
     title: "거스름돈",
+    Icon: LuCoins,
     goal: "낸 돈과 물건값의 차이를 확인해요.",
     cases: [
       {
@@ -50,6 +54,7 @@ const activities = [
   },
   {
     title: "단위 가격",
+    Icon: LuScale,
     goal: "같은 양의 가격을 비교해요.",
     cases: [
       {
@@ -72,6 +77,7 @@ const activities = [
   },
   {
     title: "구독",
+    Icon: LuCalendarDays,
     goal: "자동으로 나가는 돈을 미리 계산해요.",
     cases: [
       {
@@ -94,6 +100,7 @@ const activities = [
   },
   {
     title: "낯선 결제 요청",
+    Icon: LuShieldCheck,
     goal: "긴급하다는 말에 멈춰서 확인해요.",
     cases: [
       {
@@ -121,6 +128,7 @@ export default function Practice() {
   const [level, setLevel] = useState(0);
   const [answer, setAnswer] = useState(null);
   const questionHeading = useRef(null);
+  const optionButtons = useRef([]);
   const switchFocus = useRef(false);
   const selected = activities[activity];
   const question = selected.cases[level];
@@ -138,41 +146,66 @@ export default function Practice() {
   }
 
   return (
-    <EducationLayout title="생활 금융 연습" description="생활에서 만날 상황을 가상 문제로 풀어 봐요.">
-      <div role="group" aria-label="연습 주제" className="education-practice-nav">
-        {activities.map(({ title }, index) => (
-          <button type="button" className="education-button" key={title} aria-pressed={index === activity}
-            onClick={() => chooseActivity(index)}>{title}</button>
-        ))}
-      </div>
-      <section className="education-panel education-narrow" aria-labelledby="practice-question">
-        <h2>{selected.title}</h2>
-        <p className="education-muted">{selected.goal}</p>
-        <h3 id="practice-question" ref={questionHeading} tabIndex={-1}>{question.prompt}</h3>
-        <div role="group" aria-label="어떻게 할까요?" className="education-practice-options">
-          {question.options.map(([label], index) => (
-            <button type="button" className="education-button" key={label} aria-pressed={answer === index}
-              onClick={() => setAnswer(index)}>{label}</button>
-          ))}
+    <EducationLayout title="생활 금융 연습" description="생활에서 만나는 돈 문제를 풀고, 선택의 결과를 확인해 봐요." illustration={moliIllustration}>
+      <div className="education-practice-layout">
+        <section className="education-practice-topics" aria-labelledby="practice-topics">
+          <h2 id="practice-topics">연습 주제</h2>
+          <div role="group" aria-labelledby="practice-topics" className="education-practice-nav">
+            {activities.map(({ title, Icon }, index) => (
+              <button type="button" className="education-button" key={title} aria-pressed={index === activity}
+                onClick={() => chooseActivity(index)}>
+                <Icon aria-hidden="true" />{title}
+              </button>
+            ))}
+          </div>
+        </section>
+        <div className="education-practice-workspace">
+          <section className="education-panel education-practice-problem" aria-labelledby="practice-question">
+            <div className="education-practice-heading">
+              <div>
+                <h2>{selected.title}</h2>
+                <p className="education-muted">{selected.goal}</p>
+              </div>
+              <span className="education-practice-progress" aria-label={`${selected.cases.length}개 상황 중 ${level + 1}번째`}>
+                {level + 1} / {selected.cases.length}
+              </span>
+            </div>
+            <h3 id="practice-question" ref={questionHeading} tabIndex={-1}>{question.prompt}</h3>
+            <div role="group" aria-label="어떻게 할까요?" className="education-practice-options">
+              {question.options.map(([label], index) => (
+                <button type="button" className="education-button" key={label} aria-pressed={answer === index}
+                  ref={(node) => { optionButtons.current[index] = node; }}
+                  onClick={() => setAnswer(index)}>
+                  <span className="education-practice-mark" aria-hidden="true">{answer === index && <LuCheck />}</span>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {answer !== null && (
+              <>
+                <div role="status" className="education-feedback education-notice">
+                  <p>같이 확인해요</p>
+                  <p>{question.options[answer][1]}</p>
+                </div>
+                <div className="education-actions education-practice-actions">
+                  <button type="button" className="education-button" onClick={() => {
+                    optionButtons.current[answer]?.focus();
+                    setAnswer(null);
+                  }}>다시 고르기</button>
+                  <button type="button" className="education-button education-primary" onClick={() => {
+                    switchFocus.current = true;
+                    setLevel((value) => (value + 1) % selected.cases.length);
+                    setAnswer(null);
+                  }}>{level === 0 ? "비슷한 상황 풀어 보기" : "첫 상황으로 돌아가기"}<LuArrowRight aria-hidden="true" /></button>
+                </div>
+              </>
+            )}
+          </section>
+          <div className="education-practice-goals">
+            <Link className="education-button" to={goalsPath}><LuCoins aria-hidden="true" />내 저축 목표 보기<LuArrowRight aria-hidden="true" /></Link>
+          </div>
         </div>
-        {answer !== null && (
-          <div role="status" className="education-feedback education-notice">
-            <p>같이 확인해요</p>
-            <p>{question.options[answer][1]}</p>
-          </div>
-        )}
-        {answer !== null && (
-          <div className="education-actions">
-            <button type="button" className="education-button" onClick={() => setAnswer(null)}>다시 고르기</button>
-            <button type="button" className="education-button education-primary" onClick={() => {
-              switchFocus.current = true;
-              setLevel((value) => (value + 1) % selected.cases.length);
-              setAnswer(null);
-            }}>{level === 0 ? "비슷한 상황 풀어 보기" : "첫 상황으로 돌아가기"}</button>
-          </div>
-        )}
-      </section>
-      <Link to={goalsPath}>내 저축 목표 보기</Link>
+      </div>
     </EducationLayout>
   );
 }

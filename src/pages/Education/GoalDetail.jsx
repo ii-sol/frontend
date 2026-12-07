@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import EducationLayout, { EducationPages, EducationReadState } from "./EducationLayout";
-import { decisionLabels, educationDate, goalIdValid, goalPath, goalsPath, goalUrl, goalVisibility, wholeWon } from "./educationApi";
+import { decisionLabels, educationDate, goalIdValid, goalPath, goalsPath, goalUrl, goalVisibility, readEducationAmount, wholeWon } from "./educationApi";
+import { formatMoneyInput } from "../../utils/moneyInput";
 import { requestKey, won } from "../../services/command";
 import { useOwnedRead } from "../../services/useOwnedRead";
 
@@ -96,12 +97,12 @@ function PurchasePractice({ goal, owner, remaining }) {
       <form className="education-form" onSubmit={review} onChange={() => setIssue("")}>
         <div className="education-miniform">
           <label htmlFor="purchase-price">사고 싶은 것의 가격 (원)
-            <input id="purchase-price" inputMode="numeric" maxLength={13} value={price}
-              onChange={(event) => setPrice(event.target.value)} />
+            <input id="purchase-price" inputMode="numeric" maxLength={14} value={formatMoneyInput(price)}
+              onChange={(event) => setPrice(readEducationAmount(event.target))} />
           </label>
           <label htmlFor="purchase-budget">이번 주 따로 쓸 돈 (원)
-            <input id="purchase-budget" inputMode="numeric" maxLength={13} value={budget} placeholder="0"
-              onChange={(event) => setBudget(event.target.value)} />
+            <input id="purchase-budget" inputMode="numeric" maxLength={14} value={formatMoneyInput(budget)} placeholder="0"
+              onChange={(event) => setBudget(readEducationAmount(event.target))} />
           </label>
         </div>
         <dl className="education-rows education-compare" aria-live="polite">

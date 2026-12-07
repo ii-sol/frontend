@@ -1,253 +1,217 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-
-import { useSelector, useDispatch } from "react-redux";
-import { fetchContacts, fetchUserInfo } from "../../services/user";
-import { setFamilyInfo } from "../../store/reducers/Auth/user";
-
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { LuCheck, LuSearch } from "react-icons/lu";
+import styled from "styled-components";
+import { useDispatch, useSelector } from "react-redux";
+import { addMember, fetchContacts } from "../../services/user";
+import { fetchFamilyInfo } from "../../store/reducers/Auth/user";
 import Header from "~/components/common/Header";
-import Member from "~/components/common/Member";
-
-import { addMember } from "../../services/user";
-
 import CompleteImage from "~/assets/img/common/complete.svg";
 import NicknameImage from "~/assets/img/MyPage/nickname.svg";
-import CharacterImage1 from "~/assets/img/common/character/character_sol.svg";
-import SearchIcon from "~/assets/img/MyPage/search.svg";
-
+import CharacterImage from "~/assets/img/common/character/character_sol.svg";
 import availableProfiles from "../../assets/data/profileImages";
 
-const MemberManagement = () => {
+export default function MemberManagement() {
   const [step, setStep] = useState(0);
-  const [requestData, setRequestData] = useState({
-    phoneNum: "",
-    parentsAlias: "",
-  });
-  const [members, setMembers] = useState([]);
-  const [sn, setSn] = useState();
-  const [profile, setProfile] = useState(0);
-  const [searchTerm, setSearchTerm] = useState("");
-
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [alias, setAlias] = useState("");
+  const [result, setResult] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [issue, setIssue] = useState("");
+  const [sending, setSending] = useState(false);
+  const active = useRef(false);
   const navigate = useNavigate();
+  const returnPath = useLocation().state?.returnToMission === true ? "/mission/member" : "/mypage";
   const dispatch = useDispatch();
+  const child = useSelector((state) => state.user.userInfo?.sn);
 
   useEffect(() => {
-    const getContacts = async () => {
-      try {
-        const data = await fetchContacts();
-        setMembers(data);
-      } catch (error) {
-        console.error("Error fetching contacts:", error);
-      }
-    };
-
-    getContacts();
-  }, []);
-
-  const handleLeftClick = () => {
-    navigate("/mypage");
-  };
-
-  const handleNext = () => {
-    switch (step) {
-      case 0:
-        if (!requestData.phoneNum) {
-          alert("사용자를 선택해주세요!");
-        } else {
-          setStep(step + 1);
-        }
-        break;
-      case 1:
-        if (!requestData.parentsAlias) {
-          alert("부모님의 닉네임을 입력해주세요! (ex. 엄마)");
-        } else if (requestData.parentsAlias.length > 5) {
-          alert("닉네임은 5글자 이내로 입력해주세요!");
-        } else {
-          setStep(step + 1);
-        }
-        break;
-      default:
-        break;
-    }
-  };
-
-  const handleInputChange = (e) => {
-    const value = e.target.value;
-    setRequestData({
-      ...requestData,
-      parentsAlias: value,
+    const controller = new AbortController();
+    fetchContacts(controller.signal).then((contacts) => {
+      if (!controller.signal.aborted) setResult({ revision, contacts });
+    }).catch(() => {
+      if (!controller.signal.aborted) setResult({ revision, error: true });
     });
-  };
+    return () => controller.abort();
+  }, [revision]);
 
-  const handleSearchInputChange = (e) => {
-    setSearchTerm(e.target.value);
-  };
+  const current = result?.revision === revision ? result : null;
+  const query = search.replace(/[^0-9]/g, "");
+  const filtered = current?.contacts?.filter((member) => !query || member.phoneNum.replace(/[^0-9]/g, "").includes(query)) ?? [];
 
-  const filteredMembers = members.filter((member) => member.phoneNum.includes(searchTerm));
-
-  const handleMemberChange = (phoneNum, sn, profileId) => {
-    setSn(sn),
-      setProfile(profileId),
-      setRequestData({
-        ...requestData,
-        phoneNum: phoneNum,
-      });
-  };
-
-  const handleSubmit = async () => {
+  async function connect(event) {
+    event.preventDefault();
+    if (!selected || !alias.trim() || active.current) return;
+    active.current = true;
+    setSending(true);
+    setIssue("");
     try {
-      await addMember(requestData);
-
-      dispatch(setFamilyInfo({ name: requestData.parentsAlias, sn: sn, profileId: profile }));
-
-      setStep(step + 1);
-    } catch (error) {
-      alert(error);
+      await addMember({ phoneNum: selected.phoneNum, parentsAlias: alias.trim() });
+      setStep(2);
+      dispatch(fetchFamilyInfo(child));
+    } catch {
+      setIssue("보호자를 연결하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      active.current = false;
+      setSending(false);
     }
-  };
-
-  const handleHomeRedirect = () => {
-    navigate("/mypage");
-  };
+  }
 
   return (
-    <S.Container>
-      <Header left={"<"} onLeftClick={handleLeftClick} title={"연결 관리"} right={""} />
-      <S.FormWrapper>
-        {step === 0 && (
-          <S.StepWrapper>
-            <SearchWrapper>
-              <Icon src={SearchIcon} />
-              <Search placeholder="연락처로 검색해봐요" value={searchTerm} onChange={handleSearchInputChange} />
-            </SearchWrapper>
-            <MemberContainer>
-              {filteredMembers.map((member, index) => {
-                const selectedProfile = availableProfiles.find((profile) => profile.id === member.profileId);
-                const profileSrc = selectedProfile ? selectedProfile.src : CharacterImage1;
-
-                return <Member key={index} name={member.name} role="부모" profileSrc={profileSrc} onClick={() => handleMemberChange(member.phoneNum, member.sn, member.profileId)} />;
-              })}
-            </MemberContainer>
-          </S.StepWrapper>
-        )}
-        {step === 1 && (
-          <S.StepWrapper>
-            <CompleteContainer>
-              <Img src={NicknameImage} alt="parentsAlias" />
-            </CompleteContainer>
-            <StyledInputWrapper>
-              <StyledInput placeholder="부모님을 뭐라고 부를까요?" onChange={handleInputChange} value={requestData.parentsAlias} maxLength={5}></StyledInput>
-            </StyledInputWrapper>
-          </S.StepWrapper>
-        )}
-        {step === 2 && (
-          <S.StepWrapper>
-            <CompleteContainer>
-              <Img src={CompleteImage} alt="완료" />
-              <Complete>
-                <S.Question tw="m-0">{requestData.parentsAlias} 님이</S.Question>
-                <S.Question tw="m-0">부모에 추가</S.Question>
-                <S.Question tw="m-0">되었습니다</S.Question>
-              </Complete>
-            </CompleteContainer>
-          </S.StepWrapper>
-        )}
-
-        <S.ButtonWrapper>
-          {step < 1 ? (
-            <S.BottomBtn onClick={handleNext}>다음</S.BottomBtn>
-          ) : step === 1 ? (
-            <S.BottomBtn onClick={handleSubmit}>추가하기</S.BottomBtn>
-          ) : (
-            <S.BottomBtn onClick={handleHomeRedirect}>완료</S.BottomBtn>
-          )}
-        </S.ButtonWrapper>
-      </S.FormWrapper>
-    </S.Container>
+    <Page>
+      <Header title="연결 관리" onLeftClick={() => {
+        if (active.current) return;
+        if (step === 1) { setIssue(""); setStep(0); }
+        else navigate(returnPath);
+      }} />
+      {step === 0 && (
+        <Panel aria-labelledby="member-connect-heading">
+          <h2 id="member-connect-heading">연결할 보호자를 선택해요</h2>
+          <Search>
+            <LuSearch aria-hidden="true" />
+            <input type="tel" aria-label="보호자 연락처 검색" placeholder="연락처로 검색해봐요" value={search}
+              onChange={(event) => setSearch(event.target.value)} />
+          </Search>
+          {!current && <div className="isol-skeleton" role="status" aria-label="보호자 목록을 확인 중이에요" aria-busy="true">
+            <div className="isol-skeleton-line" /><div className="isol-skeleton-line" />
+          </div>}
+          {current?.error && <div role="alert">
+            <p>보호자 목록을 불러오지 못했어요.</p>
+            <Secondary type="button" onClick={() => setRevision((value) => value + 1)}>다시 조회</Secondary>
+          </div>}
+          {current?.contacts && (filtered.length ? (
+            <Members aria-label="검색한 보호자">
+              {filtered.map((member) => (
+                <li key={member.sn}>
+                  <Option type="button" aria-pressed={member.sn === selected?.sn} onClick={() => setSelected(member)}>
+                    <img src={availableProfiles.find(({ id }) => id === member.profileId)?.src ?? CharacterImage} alt="" />
+                    <span>{member.name}</span>
+                    {member.sn === selected?.sn && <LuCheck aria-hidden="true" />}
+                  </Option>
+                </li>
+              ))}
+            </Members>
+          ) : <p>입력한 연락처에 해당하는 보호자가 없어요.</p>)}
+          <Primary type="button" disabled={!selected || !filtered.some((member) => member.sn === selected.sn)}
+            onClick={() => setStep(1)}>다음</Primary>
+        </Panel>
+      )}
+      {step === 1 && (
+        <Panel as="form" onSubmit={connect}>
+          <Illustration src={NicknameImage} alt="" />
+          <h2>{selected.name}님을 어떻게 부를까요?</h2>
+          <label htmlFor="guardian-alias">보호자 별명</label>
+          <Field id="guardian-alias" placeholder="부모님을 뭐라고 부를까요?" maxLength={5} value={alias}
+            onChange={(event) => { setIssue(""); setAlias(event.target.value); }} />
+          {issue && <p role="alert">{issue}</p>}
+          <Primary type="submit" disabled={sending || !alias.trim()}>{sending ? "연결하는 중…" : "추가하기"}</Primary>
+        </Panel>
+      )}
+      {step === 2 && (
+        <Panel>
+          <Illustration src={CompleteImage} alt="" />
+          <h2>{alias.trim()}님을 보호자로 연결했어요</h2>
+          <Primary type="button" onClick={() => navigate(returnPath)}>완료</Primary>
+        </Panel>
+      )}
+    </Page>
   );
-};
+}
 
-export default MemberManagement;
-
-const Icon = styled.img`
-  width: 24px;
-  height: auto;
+const Page = styled.main`
+  width: min(100%, 520px);
+  margin-inline: auto;
+  color: #17345d;
 `;
 
-const SearchWrapper = styled.div`
-  display: flex;
-  width: 100%;
-  height: 52px;
-  background-color: #f2f2f2;
-  border-radius: 15px;
-  gap: 10px;
-  padding: 15px;
-  margin: 10px 0;
+const Panel = styled.section`
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 5vw, 22px);
+  border: 1px solid #dce6f3;
+  border-radius: 16px;
+  background: #f6faff;
+  h2 { margin: 0; font-size: clamp(17px, 5vw, 21px); overflow-wrap: anywhere; }
+  label { font-weight: 680; }
+  p { margin: 0; }
+  [role="alert"] { color: #913428; }
 `;
 
-const Search = styled.input`
-  background-color: #f2f2f2;
-  border-radius: 15px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #b2b2b2;
-
-  &::placeholder {
-    color: #b2b2b2;
-  }
+const Field = styled.input`
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid #cddcf0;
+  border-radius: 9px;
+  background: #fff;
+  color: #17345d;
+  font: inherit;
 `;
 
-const MemberContainer = styled.div`
-  ${tw`
-    flex
-    flex-col
-    gap-3
-  `}
-  height: 525px;
-  overflow-y: scroll;
-`;
-
-const Img = styled.img`
-  width: 40%;
-  height: auto;
-`;
-
-const CompleteContainer = styled.div`
-  ${tw`flex
-  flex-col
-  items-center
-  my-20
-  gap-2`}
-`;
-
-const Complete = styled.div`
-  ${tw`flex flex-col gap-2 m-5`}
-`;
-
-const StyledInputWrapper = styled.div`
-  background-color: #e9f2ff;
-  padding: 7px 20px;
-  border-radius: 15px;
-  width: 100%;
-  margin-bottom: 10px;
-  position: relative;
+const Search = styled.div`
   display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid #cddcf0;
+  border-radius: 9px;
+  background: #fff;
+  > svg { flex: none; }
+  input { min-width: 0; min-height: 46px; width: 100%; border: 0; font: inherit; }
 `;
 
-const StyledInput = styled.input`
-  width: calc(100% - 45px);
-  height: 56px;
-  font-size: 18px;
-  border: none;
-  background: transparent;
-  &:focus {
-    outline: none;
-  }
-  &::placeholder {
-    color: #c9c9c9;
-  }
+const Members = styled.ul`
+  display: grid;
+  max-block-size: 320px;
+  gap: 7px;
+  overflow: auto;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+`;
+
+const Option = styled.button`
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  background: #fff;
+  color: #17345d;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+  padding: 5px 9px;
+  text-align: start;
+  img { width: 38px; height: 38px; object-fit: contain; }
+  span { overflow-wrap: anywhere; }
+  &[aria-pressed="true"] { background: #e7f2ff; border-color: #8bb4e6; }
+`;
+
+const Secondary = styled.button`
+  min-height: 44px;
+  padding: 6px 12px;
+  color: #184b90;
+  border: 1px solid #cddcf0;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+`;
+
+const Primary = styled(Secondary)`
+  min-height: 48px;
+  background: #225aaf;
+  color: #fff;
+  border-color: #225aaf;
+  &:hover:not(:disabled) { background: #1c4e9b; }
+  &:disabled { background: #e5eef9; color: #596f8b; border-color: #e5eef9; }
+`;
+
+const Illustration = styled.img`
+  justify-self: center;
+  width: min(34%, 120px);
+  height: auto;
 `;

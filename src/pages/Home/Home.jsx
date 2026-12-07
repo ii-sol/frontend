@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import {
-  AcademicCapIcon, ArrowRightIcon, BellIcon, CalendarDaysIcon, ChartBarIcon,
+  AcademicCapIcon, ArrowRightIcon, BellIcon, CalendarDaysIcon, ChartBarIcon, ChevronDownIcon,
   ClipboardDocumentListIcon, CurrencyDollarIcon, UserCircleIcon, WalletIcon,
 } from "@heroicons/react/24/outline";
 import happySol from "../../assets/img/common/happySol.svg";
@@ -72,7 +72,11 @@ function AllowanceBalance() {
       </div>
       <p className="child-balance-meta">지금 쓸 수 있는 돈</p>
       {validBalance && <p className="child-balance-value">{won(balance)}</p>}
-      {!resource.current && <p className="child-balance-state" role="status">용돈 잔액 확인 중</p>}
+      {!resource.current && (
+        <div className="isol-skeleton child-balance-skeleton" role="status" aria-label="용돈 잔액 확인 중" aria-busy="true">
+          <div className="isol-skeleton-line" />
+        </div>
+      )}
       {resource.current && !validBalance && (
         <div className="child-balance-state">
           <p role="status">{resource.current.error ?? "잔액을 확인할 수 없어요."}</p>
@@ -87,7 +91,7 @@ function AllowanceBalance() {
       )}
       <nav className="child-home-actions" aria-label="용돈 계좌 메뉴">
         <Link className="child-home-action child-balance-action" to="/account/select">돈 보내기</Link>
-        <Link className="child-home-action" to="/allowance/history">용돈 내역</Link>
+        <Link className="child-home-action" to="/account/history"><ClipboardDocumentListIcon aria-hidden="true" />계좌 입출금 내역</Link>
       </nav>
     </section>
   );
@@ -102,7 +106,12 @@ function GoalPreview() {
         <h2 id="child-goal-title">나의 저축 계획</h2>
         <span className="child-card-type">직접 기록</span>
       </div>
-      {!resource.current && <p className="child-home-muted" role="status">저축 목표 확인 중</p>}
+      {!resource.current && (
+        <div className="isol-skeleton" role="status" aria-label="저축 목표 확인 중" aria-busy="true">
+          <div className="isol-skeleton-line" />
+          <div className="isol-skeleton-line" />
+        </div>
+      )}
       {resource.current?.error && <p className="child-home-muted" role="status">{resource.current.error}</p>}
       {resource.current?.value?.length === 0 && <p className="child-home-muted">무엇을 위해 모을지 목표를 정해 보세요.</p>}
       {goal && (
@@ -160,22 +169,32 @@ function AccountRules() {
   const [open, setOpen] = useState(false);
   const resource = useOwnedRead(open ? "/users/child-manage" : null, "이용 조건을 불러오지 못했어요.", false);
   const rules = resource.current?.value;
-  const validRule = (value) => typeof value === "number" && Number.isFinite(value);
+  const validRule = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const values = rules ? [
+    { label: "대출 기준 금리", value: validRule(rules.baseRate) ? `연 ${rules.baseRate}%` : null },
+    { label: "대출 신청 한도", value: validRule(rules.loanLimit) ? won(rules.loanLimit * 10000) : null },
+    { label: "모의투자 매수 한도", value: validRule(rules.investLimit) ? won(rules.investLimit * 10000) : null },
+  ] : [];
   return (
     <details className="child-account-rules" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>대출·모의투자 이용 조건</summary>
-      {open && !resource.current && <p role="status">이용 조건 확인 중</p>}
+      <summary>대출·모의투자 이용 조건 <ChevronDownIcon aria-hidden="true" /></summary>
+      {open && !resource.current && (
+        <div className="isol-skeleton" role="status" aria-label="이용 조건 확인 중" aria-busy="true">
+          <div className="isol-skeleton-line" />
+          <div className="isol-skeleton-line" />
+        </div>
+      )}
       {resource.current?.error && (
-        <div><p role="status">{resource.current.error}</p>
-          <button className="child-home-action child-outline-action" type="button" onClick={resource.refresh}>조건 다시 보기</button></div>
+        <div className="child-account-rules-error">
+          <p role="alert">{resource.current.error}</p>
+          <button className="child-home-action child-outline-action" type="button" onClick={resource.refresh}>다시 조회</button>
+        </div>
       )}
-      {rules && (
-        <dl>
-          {validRule(rules.baseRate) && <div><dt>대출 기준 금리</dt><dd>연 {rules.baseRate}%</dd></div>}
-          {validRule(rules.loanLimit) && <div><dt>대출 신청 한도</dt><dd>{won(rules.loanLimit * 10000)}</dd></div>}
-          {validRule(rules.investLimit) && <div><dt>모의투자 매수 한도</dt><dd>{won(rules.investLimit * 10000)}</dd></div>}
-        </dl>
-      )}
+      {rules && (values.some(({ value }) => value !== null) ? (
+        <dl>{values.map(({ label, value }) => (
+          <div key={label}><dt>{label}</dt><dd>{value ?? "미설정"}</dd></div>
+        ))}</dl>
+      ) : <p className="child-account-rules-error">설정된 이용 조건이 없어요.</p>)}
     </details>
   );
 }

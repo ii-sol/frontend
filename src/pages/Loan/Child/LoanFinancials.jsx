@@ -1,3 +1,4 @@
+import { formatMoneyInput, readMoneyInput } from "../../../utils/moneyInput";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
@@ -119,8 +120,8 @@ function RepaymentAmount({ loanId, installment, owner }) {
       <p>{installment.dueDate}까지 {won(installment.remainingWon)}</p>
       <CommandForm onSubmit={review}>
         <label htmlFor="loan-repayment-amount">납부할 금액 (원)</label>
-        <input id="loan-repayment-amount" value={amount} inputMode="numeric" maxLength={10}
-          onChange={(event) => { setAmount(event.target.value.replace(/\D/g, "")); setIssue(""); }} />
+        <input id="loan-repayment-amount" value={formatMoneyInput(amount)} type="text" inputMode="numeric"
+          onChange={(event) => { setAmount(readMoneyInput(event.currentTarget, 10)); setIssue(""); }} />
         <button type="button" onClick={() => { setAmount(String(installment.remainingWon)); setIssue(""); }}>남은 금액 전부 입력</button>
         {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
         <CommandButton>상환 검토</CommandButton>

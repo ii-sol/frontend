@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import PaperActivity from "./PaperActivity";
@@ -55,7 +55,7 @@ function PaperAccount({ account, onAccountChanged }) {
             {positions.map((position) => (
               <li key={position.instrumentId}>
                 <div>
-                  <Link to={`/invest?${new URLSearchParams({ instrument: position.instrumentId })}`}>{position.name}</Link>
+                  <Link to={`/invest?${new URLSearchParams({ instrument: position.instrumentId })}`}>{position.name}<ChevronRightIcon aria-hidden="true" /></Link>
                   <span>{position.quantity}주 · {position.currency}</span>
                 </div>
                 <div className="paper-line-value">
@@ -98,7 +98,7 @@ export default function PaperInvest({ initialView = "market" }) {
     <main className="paper-shell">
       <div className="paper-content">
         <header className="paper-header">
-          <Link to="/" className="paper-home-link"><ArrowLeftIcon aria-hidden="true" /> 홈</Link>
+          <Link to="/" className="isol-back-link"><ArrowLeftIcon aria-hidden="true" />홈으로</Link>
           <div className="paper-heading">
             <div><p className="paper-eyebrow">iSOL 투자연습</p><h1>모의투자</h1></div>
             <span className="paper-badge">교육용 가상계좌</span>
@@ -115,9 +115,9 @@ export default function PaperInvest({ initialView = "market" }) {
         {view === "account" && account.data && <PaperAccount account={account.data} onAccountChanged={refreshAccount} />}
         {view === "activity" && account.data && <PaperActivity account={account.data} />}
         <footer className="paper-footer">
-          <Link to="/invest/tradehistory">이전 거래 내역</Link>
-          <Link to="/invest/history">이전 투자 제안</Link>
-          <Link to="/invest/investhistory">이전 투자 계좌 내역</Link>
+          <Link className="paper-quiet" to="/invest/tradehistory">이전 거래 내역</Link>
+          <Link className="paper-quiet" to="/invest/history">이전 투자 제안</Link>
+          <Link className="paper-quiet" to="/invest/investhistory">이전 투자 계좌 내역</Link>
         </footer>
       </div>
     </main>

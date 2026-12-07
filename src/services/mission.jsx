@@ -1,8 +1,9 @@
 import { baseInstance } from "./api";
+import { unwrapResponse } from "./command";
 
-export const fetchMissionDetail = async (id) => {
+export const fetchMissionDetail = async (id, signal) => {
   try {
-    const response = await baseInstance.get(`/missions/${id}`);
+    const response = await baseInstance.get(`/missions/${id}`, { signal });
 
     return response.data.response;
   } catch (error) {
@@ -20,9 +21,9 @@ export const fetchMissions = async (status) => {
   }
 };
 
-export const fetchPendingMissions = async () => {
+export const fetchPendingMissions = async (signal) => {
   try {
-    const response = await baseInstance.get(`/missions/pending`);
+    const response = await baseInstance.get(`/missions/pending`, { signal });
 
     return response.data.response;
   } catch (error) {
@@ -30,9 +31,9 @@ export const fetchPendingMissions = async () => {
   }
 };
 
-export const fetchOngoingMissions = async () => {
+export const fetchOngoingMissions = async (signal) => {
   try {
-    const response = await baseInstance.get(`/missions/ongoing`);
+    const response = await baseInstance.get(`/missions/ongoing`, { signal });
     return response.data.response;
   } catch (error) {
     throw error;
@@ -70,7 +71,7 @@ export const acceptMissionRequest = async (data) => {
   try {
     const response = await baseInstance.put(`/missions`, data);
 
-    return response.data.response;
+    return unwrapResponse(response);
   } catch (error) {
     throw error;
   }

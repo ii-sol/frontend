@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { formatMoneyInput, readMoneyInput } from "../../../utils/moneyInput";
 import { errorMessage, paperPost, paperRequestKey } from "./paperApi";
 import { fxRate, localTime, money, orderStatus } from "./paperFormat";
 
@@ -30,6 +31,31 @@ function CommandNotice({ issue }) {
   return issue && <p role="alert" className="paper-notice paper-error">{issue}</p>;
 }
 
+function formatExchangeAmount(value) {
+  const [whole, fraction] = value.split(".");
+  return formatMoneyInput(whole) + (fraction === undefined ? "" : "." + fraction);
+}
+
+function readExchangeAmount(input, currency) {
+  if (currency === "KRW") return readMoneyInput(input, 12);
+  const entered = input.value;
+  const amount = entered.replaceAll(",", "");
+  if (!/^\d{0,11}(?:\.\d{0,2})?$/.test(amount)) return null;
+  const displayed = formatExchangeAmount(amount);
+  if (displayed !== entered) {
+    const rawCaret = entered.slice(0, input.selectionStart ?? entered.length).replaceAll(",", "").length;
+    let caret = 0;
+    let significant = 0;
+    while (significant < rawCaret && caret < displayed.length) {
+      if (displayed[caret] !== ",") significant++;
+      caret++;
+    }
+    input.value = displayed;
+    input.setSelectionRange(caret, caret);
+  }
+  return amount;
+}
+
 export function PaperExchangeForm({ balances, onAccountChanged }) {
   const [fromCurrency, setFromCurrency] = useState("KRW");
   const [amount, setAmount] = useState("");
@@ -49,6 +75,7 @@ export function PaperExchangeForm({ balances, onAccountChanged }) {
     event.preventDefault();
     if (!canQuote) return;
     command.run(async () => {
+      setResult(null);
       const next = await paperPost("/simulation/fx-quotes", { fromCurrency, toCurrency, amount });
       key.current = paperRequestKey();
       setQuote(next);
@@ -77,7 +104,7 @@ export function PaperExchangeForm({ balances, onAccountChanged }) {
         <div className="paper-notice paper-success" role="status">
           <span>{money(result.fromAmount, result.fromCurrency)} → {money(result.toAmount, result.toCurrency)} 환전 완료</span>
           {returnInstrument && (
-            <Link to={`/invest?${new URLSearchParams({ view: "market", instrument: returnInstrument })}`} state={location.state}>
+            <Link className="paper-quiet" to={`/invest?${new URLSearchParams({ view: "market", instrument: returnInstrument })}`} state={location.state}>
               보던 종목으로 돌아가기
             </Link>
           )}
@@ -107,8 +134,10 @@ export function PaperExchangeForm({ balances, onAccountChanged }) {
             <option value="USD">달러(USD) → 원화(KRW)</option>
           </select>
           <label htmlFor="paper-exchange-amount">보내는 금액 ({fromCurrency})</label>
-          <input id="paper-exchange-amount" value={amount} disabled={command.pending} onChange={(event) => setAmount(event.target.value)}
-            inputMode={fromCurrency === "KRW" ? "numeric" : "decimal"} maxLength={14} />
+          <input id="paper-exchange-amount" value={formatExchangeAmount(amount)} disabled={command.pending} onChange={(event) => {
+            const value = readExchangeAmount(event.target, fromCurrency);
+            if (value !== null) setAmount(value);
+          }} inputMode={fromCurrency === "KRW" ? "numeric" : "decimal"} />
           <p className="paper-muted">사용 가능 {money(available, fromCurrency)}</p>
           <button className="paper-primary" disabled={command.pending || !canQuote}>
             {command.pending ? "환율 확인 중" : "환전 견적 보기"}
@@ -186,7 +215,7 @@ export function PaperOrderForm({ instrument, balances, family, onAccountChanged 
                   {family.map(({ sn, name }) => <option key={sn} value={String(sn)}>{name}</option>)}
                 </select>
               ) : (
-                <Link to="/mypage/member">보호자 연결하기</Link>
+                <Link className="paper-quiet" to="/mypage/member">보호자 연결하기</Link>
               )}
             </div>
           )}

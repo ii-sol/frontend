@@ -51,14 +51,10 @@ export const updateUserInfo = async (newData) => {
   }
 };
 
-export const fetchContacts = async () => {
-  try {
-    const response = await baseInstance.get(`/users/contacts`);
-
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
+export const fetchContacts = async (signal) => {
+  const { data } = await baseInstance.get("/users/contacts", { signal });
+  if (data?.success !== true || !Array.isArray(data.response)) throw new Error("Invalid guardian contacts");
+  return data.response;
 };
 
 export const deleteParent = async (sn) => {
@@ -72,17 +68,18 @@ export const deleteParent = async (sn) => {
 
 export const addMember = async (requestData) => {
   try {
-    const response = await baseInstance.post("/users", requestData);
-    return response.data.response;
+    const { data } = await baseInstance.post("/users", requestData);
+    if (data?.success !== true || !data.response) throw new Error("Guardian connection was not confirmed");
+    return data.response;
   } catch (error) {
     throw error.response?.data?.error ?? error;
   }
 };
 
-export const fetchFamilyInfo = async () => {
+export const fetchFamilyInfo = async (signal) => {
   const baseUrl = `/users/my-family`;
   try {
-    const response = await baseInstance.get(baseUrl);
+    const response = await baseInstance.get(baseUrl, { signal });
 
     return response.data;
   } catch (error) {

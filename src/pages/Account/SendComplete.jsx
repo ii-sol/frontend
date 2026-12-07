@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../components/common/CommandPanel";
+import { useParams } from "react-router-dom";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink, CommandSkeleton } from "../../components/common/CommandPanel";
 import { baseInstance } from "../../services/api";
 import { commandError, unwrapResponse, won } from "../../services/command";
 
@@ -37,7 +37,7 @@ export default function SendComplete() {
   return (
     <CommandPanel title={succeeded ? "돈 보내기 완료" : "송금 결과"}>
       {!transferId && <p>확인할 영수증이 없어요.</p>}
-      {transferId && !current && <p role="status">송금 결과를 조회 중이에요.</p>}
+      {transferId && !current && <CommandSkeleton label="송금 결과 조회 중" />}
       {current?.issue && (
         <>
           <CommandIssue role="alert">{current.issue}</CommandIssue>
@@ -53,7 +53,7 @@ export default function SendComplete() {
           {Number.isFinite(createdAt) && <div><dt>보낸 시각</dt><dd>{receiptTime.format(createdAt)}</dd></div>}
         </CommandRows>
       )}
-      <Link to="/">홈으로 가기</Link>
+      <CommandLink to="/">홈으로 가기</CommandLink>
     </CommandPanel>
   );
 }

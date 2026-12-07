@@ -5,13 +5,14 @@ import { PaperOrderForm } from "./PaperCommands";
 import { paperUrl, usePaperData } from "./paperApi";
 import { localTime, marketLabel, money, sourceLabel } from "./paperFormat";
 import StockMark from "./StockMark";
+import MarketLoading from "./MarketLoading";
 
 const PaperChart = lazy(() => import("./PaperChart"));
 const validMarkets = { KR: "국내", US: "미국" };
 const validAssets = { STOCK: "주식", ETF: "ETF" };
 const pageSize = 24;
 
-export function ResourceState({ request, pendingText, onRetry }) {
+export function ResourceState({ request, pendingText, onRetry, loadingVariant }) {
   if (request.error) {
     return (
       <div role="status" className="paper-notice paper-error">
@@ -20,7 +21,9 @@ export function ResourceState({ request, pendingText, onRetry }) {
       </div>
     );
   }
-  return request.pending && <p role="status" className="paper-notice">{pendingText}</p>;
+  if (!request.pending) return null;
+  if (loadingVariant && !request.data) return <MarketLoading label={pendingText} variant={loadingVariant} />;
+  return <p role="status" className="paper-notice">{pendingText}</p>;
 }
 
 function Filter({ label, value, options, onChange, includeAll = true }) {
@@ -36,9 +39,10 @@ function Filter({ label, value, options, onChange, includeAll = true }) {
 function InstrumentList({ selected, onSelect, request, onRetry, query, setQuery, market, assetType, onFilter, page, setPage }) {
   const instruments = request.data?.slice(0, pageSize) || [];
   const hasNext = (request.data?.length ?? 0) > pageSize;
+  const ranked = instruments.some((instrument) => /^[1-9]\d*$/.test(instrument.marketCapKrw ?? ""));
   return (
     <section className="paper-panel paper-market-list" aria-label="종목 목록">
-      <div className="paper-section-head"><h2>종목 찾기</h2>{request.data && <span className="paper-muted">{instruments.length.toLocaleString("ko-KR")}종목</span>}</div>
+      <div className="paper-section-head"><h2>종목 찾기</h2>{request.data && <span className="paper-muted">이 페이지 {instruments.length.toLocaleString("ko-KR")}종목</span>}</div>
       <label className="paper-search">
         <MagnifyingGlassIcon aria-hidden="true" />
         <input type="search" aria-label="종목명 또는 종목코드 검색" placeholder="종목명 또는 종목코드" maxLength={80}
@@ -48,7 +52,8 @@ function InstrumentList({ selected, onSelect, request, onRetry, query, setQuery,
         <Filter label="시장" value={market} options={validMarkets} onChange={(value) => onFilter("market", value)} />
         <Filter label="자산 종류" value={assetType} options={validAssets} onChange={(value) => onFilter("assetType", value)} />
       </div>
-      <ResourceState request={request} pendingText="종목을 불러오는 중이에요." onRetry={onRetry} />
+      {ranked && <p className="paper-muted paper-market-ranking">{query.trim() ? "일치 종목 우선 · 시가총액순" : "시가총액순"}</p>}
+      <ResourceState request={request} pendingText="종목을 불러오는 중이에요." onRetry={onRetry} loadingVariant="list" />
       {request.data && instruments.length === 0 && <p className="paper-notice">조건에 맞는 종목이 없어요.</p>}
       {instruments.length > 0 && (
         <ul className="paper-stock-list">
@@ -146,7 +151,7 @@ function InstrumentView({ instrument, account, family, onAccountChanged, detailS
           )}
           {!quote.pending && <button type="button" className="paper-quiet" onClick={refreshPrices}>시세 새로고침</button>}
         </div>
-        <ResourceState request={quote} pendingText="현재가를 불러오는 중이에요." />
+        <ResourceState request={quote} pendingText="현재가를 불러오는 중이에요." loadingVariant="quote" />
         <div className="paper-controls">
           <Filter label="상세 보기" value={detail} options={{ chart: "차트", book: "호가" }} onChange={setDetail} includeAll={false} />
           {detail === "chart" && (
@@ -159,9 +164,9 @@ function InstrumentView({ instrument, account, family, onAccountChanged, detailS
         </div>
         {detail === "chart" ? (
           <section aria-label="종목 차트">
-            <ResourceState request={candle} pendingText="차트를 불러오는 중이에요." onRetry={refreshCandles} />
+            <ResourceState request={candle} pendingText="차트를 불러오는 중이에요." onRetry={refreshCandles} loadingVariant="chart" />
             {candle.data && (
-              <Suspense fallback={<p role="status" className="paper-notice">차트를 그리는 중이에요.</p>}>
+              <Suspense fallback={<MarketLoading label="차트를 그리는 중이에요." variant="chart" />}>
                 <p className="paper-muted paper-chart-source">{sourceLabel(candle.data.source)} · {instrument.currency === "USD" ? "미국 동부 시간" : "한국 시간"}{candle.data.delayed ? " · 지연 시세" : ""}</p>
                 <PaperChart key={interval} candles={candle.data.items} interval={interval} instrument={instrument} />
               </Suspense>

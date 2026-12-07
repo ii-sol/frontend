@@ -1,10 +1,12 @@
-import React, { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { FiCheck } from "react-icons/fi";
 import { styled } from "styled-components";
 import { setChildSn, setParentSn, setInitialState } from "../../../store/reducers/Mission/mission";
 import { createMissionRequest } from "../../../services/mission";
+import { fetchFamilyInfo } from "../../../services/user";
+import { commandError } from "../../../services/command";
 import { missionDeadlineLabel, missionDeadlineTimestamp } from "../../../components/Mission/missionDeadlineUtils.js";
 import { normalizeNumber } from "../../../utils/normalizeNumber";
 import * as S from "../../../styles/GlobalStyles";
@@ -14,28 +16,46 @@ import CharacterImage from "~/assets/img/common/character/character_sol.svg";
 import availableProfiles from "../../../assets/data/profileImages";
 
 function memberId(value) {
-  return (typeof value === "number" || typeof value === "string") && /^\d{10}$/.test(String(value)) && Number(value) >= 1000000000
-    ? Number(value)
-    : null;
+  const id = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 const CreateMissionMember = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const requestData = useSelector((state) => state.mission);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo) || [];
-  const childSn = memberId(useSelector((state) => state.user.userInfo.sn));
+  const childSn = memberId(useSelector((state) => state.user.userInfo?.sn));
+  const [familyResult, setFamilyResult] = useState(null);
+  const [revision, setRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const submission = useRef(false);
 
-  const parents = familyInfo.filter((member) => memberId(member?.sn) !== null);
+  const family = familyResult?.childSn === childSn && familyResult?.revision === revision ? familyResult : null;
+  const parents = family?.members ?? [];
   const selectedParentSn = memberId(requestData.parentSn);
   const selectedParent = parents.find((member) => memberId(member.sn) === selectedParentSn);
   const dueDate = missionDeadlineTimestamp(requestData.dueDate);
   const content = requestData.content.trim();
   const price = Number(requestData.price);
   const hasDraft = dueDate !== undefined && content && Number.isInteger(price) && price > 0;
+
+  useEffect(() => {
+    if (!childSn) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetchFamilyInfo(signal).then((data) => {
+      if (data?.success !== true || !Array.isArray(data.response)) {
+        throw new Error("Invalid family response");
+      }
+      const members = data.response.map((member) => ({ ...member, sn: memberId(member?.sn) }));
+      if (members.some((member) => member.sn === null)) throw new Error("Invalid family member");
+      if (!signal.aborted) setFamilyResult({ childSn, revision, members });
+    }).catch(() => {
+      if (!signal.aborted) setFamilyResult({ childSn, revision, failed: true });
+    });
+    return () => controller.abort();
+  }, [childSn, revision]);
 
   const goBack = () => {
     if (!submission.current) navigate("/mission/amount");
@@ -58,10 +78,10 @@ const CreateMissionMember = () => {
       const result = await createMissionRequest({ childSn, parentsSn: selectedParentSn, dueDate, price, content });
       if (!result?.id) throw new Error("Missing mission receipt");
       dispatch(setChildSn(childSn));
-      navigate("/mission/complete");
+      navigate("/mission/complete", { state: { parentName: selectedParent.name } });
     } catch (requestError) {
-      const message = requestError.response?.data?.error?.message;
-      setError(typeof message === "string" && message ? message : "미션 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(commandError(requestError, "미션 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      if (requestError.response?.status === 403) setRevision((value) => value + 1);
       submission.current = false;
       setSubmitting(false);
     }
@@ -71,7 +91,10 @@ const CreateMissionMember = () => {
     <S.Container>
       <Header left="<" onLeftClick={goBack} title="미션" right="취소" onRightClick={cancel} />
       <RequestSection>
-        <S.Question>누구에게 미션을 요청할까요?</S.Question>
+        <RecipientHeading>
+          <h2>누구에게 미션을 요청할까요?</h2>
+          <img src={CharacterImage} alt="" />
+        </RecipientHeading>
         {hasDraft && (
           <Summary>
             <strong>{content}</strong>
@@ -79,10 +102,18 @@ const CreateMissionMember = () => {
             <small>{missionDeadlineLabel(requestData.dueDate)}</small>
           </Summary>
         )}
-        {parents.length ? (
+        {!childSn && <Feedback role="alert">자녀 계정 정보를 확인할 수 없어요. 다시 로그인해 주세요.</Feedback>}
+        {childSn && !family && <Feedback role="status">연결된 보호자를 확인하고 있어요.</Feedback>}
+        {family?.failed && (
+          <FamilyNotice>
+            <Feedback role="alert">보호자 목록을 불러오지 못했어요.</Feedback>
+            <button type="button" className="isol-back-link" onClick={() => setRevision((value) => value + 1)}>다시 조회</button>
+          </FamilyNotice>
+        )}
+        {parents.length > 0 && (
           <MemberRows aria-label="연결된 보호자">
             {parents.map((member) => {
-              const id = memberId(member.sn);
+              const id = member.sn;
               const profile = availableProfiles.find((item) => Number(item.id) === Number(member.profileId));
               const selected = id === selectedParentSn;
 
@@ -107,8 +138,12 @@ const CreateMissionMember = () => {
               );
             })}
           </MemberRows>
-        ) : (
-          <Feedback>연결된 보호자가 없어요. 보호자를 연결한 뒤 미션을 요청할 수 있어요.</Feedback>
+        )}
+        {family?.members?.length === 0 && (
+          <FamilyNotice>
+            <Feedback>연결된 보호자가 없어요. 보호자를 연결한 뒤 미션을 요청할 수 있어요.</Feedback>
+            <Link className="isol-back-link" to="/mypage/member" state={{ returnToMission: true }}>보호자 연결하기</Link>
+          </FamilyNotice>
         )}
         {!hasDraft && <Feedback>이전 단계에서 미션 내용, 금액, 완료일을 확인해 주세요.</Feedback>}
         {error && <Feedback role="alert">{error}</Feedback>}
@@ -127,6 +162,19 @@ const RequestSection = styled.section`
   gap: 16px;
   width: min(100%, 520px);
   margin: 0 auto 28px;
+`;
+
+const RecipientHeading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #e8f6ff, #f1eeff);
+  color: #1d4376;
+  h2 { font-size: clamp(19px, 5vw, 24px); font-weight: 750; }
+  img { flex: none; width: clamp(48px, 12vw, 66px); }
 `;
 
 const Summary = styled.div`
@@ -192,6 +240,11 @@ const Feedback = styled.p`
   color: #425778;
 
   &[role="alert"] { background: #fff1ef; color: #9b2d25; }
+`;
+
+const FamilyNotice = styled.div`
+  display: grid;
+  gap: 8px;
 `;
 
 const RequestButton = styled.button`

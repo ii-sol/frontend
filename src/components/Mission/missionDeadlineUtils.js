@@ -32,3 +32,18 @@ export function missionDeadlineLabel(key) {
   if (timestamp === null) return NO_MISSION_DEADLINE;
   return timestamp === undefined ? "" : koreanDate.format(timestamp);
 }
+
+export function missionDateFromApi(value) {
+  if (value == null) return NO_MISSION_DEADLINE;
+  const date = typeof value === "number" ? new Date(value) : new Date(String(value));
+  return Number.isFinite(date.getTime()) ? koreanDate.format(date) : "완료일 확인 중";
+}
+
+export const missionStatusNames = {
+  1: "보호자 응답 대기",
+  2: "받은 미션",
+  3: "진행 중",
+  4: "완료",
+  5: "취소",
+  6: "보호자 확인 중",
+};

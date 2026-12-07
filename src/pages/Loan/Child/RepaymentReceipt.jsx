@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { useParams } from "react-router-dom";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink, CommandSkeleton } from "../../../components/common/CommandPanel";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
 import { loanDateTime } from "./LoanFinancials";
@@ -43,7 +43,7 @@ export default function RepaymentReceipt() {
   return (
     <CommandPanel title={confirmed ? "상환 완료" : declined ? "상환 미처리" : "상환 결과"} backTo={backTo} pending={pending}>
       {!valid && <CommandIssue role="alert">상환 영수증 번호를 확인해 주세요.</CommandIssue>}
-      {valid && !current && <p role="status">상환 결과를 불러오는 중이에요.</p>}
+      {valid && !current && <CommandSkeleton label="상환 결과 조회 중" />}
       {current?.error && (
         <>
           <CommandIssue role="alert">{current.error}</CommandIssue>
@@ -85,10 +85,10 @@ export default function RepaymentReceipt() {
           {declined && (
             <>
               <CommandIssue role="status">잔액이 부족해 상환금이 반영되지 않았어요.</CommandIssue>
-              <Link to={backTo}>금액을 다시 선택</Link>
+              <CommandLink to={backTo}>금액을 다시 선택</CommandLink>
             </>
           )}
-          {confirmed && <Link to={backTo}>상환 일정 확인</Link>}
+          {confirmed && <CommandLink to={backTo}>상환 일정 확인</CommandLink>}
         </>
       )}
     </CommandPanel>

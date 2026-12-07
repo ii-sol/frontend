@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { useLocation, useParams } from "react-router-dom";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
 import { allowanceStatus, allowanceTime, requestsPath } from "./allowanceActivity";
@@ -76,7 +76,7 @@ export default function AllowanceRequestDetail() {
             <div><dt>보낸 시각</dt><dd>{allowanceTime(record.createdAt)}</dd></div>
             {record.dueAt && <div><dt>응답 기한</dt><dd>{allowanceTime(record.dueAt)}</dd></div>}
           </CommandRows>
-          {record.status === 4 && <Link to="/allowance/history">계좌 입출금 내역</Link>}
+          {record.status === 4 && <CommandLink to="/allowance/history">계좌 입출금 내역</CommandLink>}
           {record.status === 1 && (confirm === identity ? (
             <>
               <p>이 용돈 요청을 취소할까요?</p>

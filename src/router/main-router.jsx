@@ -15,7 +15,7 @@ import AllowanceRequest from "../pages/Allowance/Child/AllowanceRequest";
 import NewAllowanceRequest, { ReviewAllowanceRequest } from "../pages/Allowance/Child/NewAllowanceRequest";
 import AllowanceRequestHistory from "../pages/Allowance/Child/AllowanceRequestHistory.jsx";
 import AllowanceRequestDetail from "../pages/Allowance/Child/AllowanceRequestDetail";
-import AllowanceHistory from "../pages/Allowance/Child/AllowanceHistory";
+import AccountHistory from "../pages/Account/History";
 import RegularPlans, { RegularPlanDetail } from "../pages/Allowance/Child/RegularPlans";
 
 import Mission from "../pages/Mission/Child/Mission";
@@ -25,8 +25,6 @@ import CreateMission from "../pages/Mission/Child/CreateMission.jsx";
 import CreateMissionPrice from "../pages/Mission/Child/CreateMissionPrice.jsx";
 import CreateMissionMember from "../pages/Mission/Child/CreateMissionMember.jsx";
 import CreateMissionComplete from "../pages/Mission/Child/CreateMissionComplete.jsx";
-import MissionSendDetail from "../pages/Mission/Child/MissionSendDetail.jsx";
-import MissionReceiveDetail from "../pages/Mission/Child/MissionReceiveDetail.jsx";
 
 
 import Main from "../pages/Loan/Child/Main";
@@ -66,10 +64,10 @@ const MainRouter = createBrowserRouter([
     errorElement: <RouteError />,
     element: <MainLayout />,
     children: [
-      { path: "", element: <Home /> },
-      { path: "signup", element: <Signup /> },
-      { path: "login", element: <Login /> },
-      { path: "education/practice", element: <Practice /> },
+      { path: "", handle: { title: "홈" }, element: <Home /> },
+      { path: "signup", handle: { title: "회원가입" }, element: <Signup /> },
+      { path: "login", handle: { title: "로그인" }, element: <Login /> },
+      { path: "education/practice", handle: { title: "생활 금융 연습" }, element: <Practice /> },
     ],
   },
   {
@@ -81,40 +79,40 @@ const MainRouter = createBrowserRouter([
       </PrivateRoute>
     ),
     children: [
-      { path: "notification", element: <Notification /> },
-      { path: "activity/calendar", element: <MoneyCalendar /> },
+      { path: "notification", handle: { title: "알림" }, element: <Notification /> },
+      { path: "activity/calendar", handle: { title: "돈 캘린더" }, element: <MoneyCalendar /> },
       {
         path: "education/goals",
         children: [
-          { path: "", element: <Goals /> },
-          { path: "new", element: <GoalEditor /> },
-          { path: "new/review", element: <EducationReview /> },
-          { path: ":goalId", element: <GoalDetail /> },
-          { path: ":goalId/edit", element: <GoalEditor /> },
-          { path: ":goalId/decisions/review", element: <EducationReview decision /> },
+          { path: "", handle: { title: "저축 목표" }, element: <Goals /> },
+          { path: "new", handle: { title: "저축 목표 만들기" }, element: <GoalEditor /> },
+          { path: "new/review", handle: { title: "저축 목표 확인" }, element: <EducationReview /> },
+          { path: ":goalId", handle: { title: "저축 목표 상세" }, element: <GoalDetail /> },
+          { path: ":goalId/edit", handle: { title: "저축 목표 수정" }, element: <GoalEditor /> },
+          { path: ":goalId/decisions/review", handle: { title: "저축 기록 확인" }, element: <EducationReview decision /> },
         ],
       },
       {
         path: "mypage",
         children: [
-          { path: "", element: <MyPage /> },
-          { path: "member", element: <MemberManagement /> },
+          { path: "", handle: { title: "마이페이지" }, element: <MyPage /> },
+          { path: "member", handle: { title: "보호자 연결" }, element: <MemberManagement /> },
         ],
       },
       {
         path: "allowance",
         children: [
-          { path: "history", element: <AllowanceHistory /> },
-          { path: "regular", element: <RegularPlans /> },
-          { path: "regular/:planId", element: <RegularPlanDetail /> },
+          { path: "history", element: <Navigate to="/account/history" replace /> },
+          { path: "regular", handle: { title: "정기 용돈 약정" }, element: <RegularPlans /> },
+          { path: "regular/:planId", handle: { title: "정기 용돈 회차" }, element: <RegularPlanDetail /> },
           {
             path: "irregular",
             children: [
-              { path: "", element: <AllowanceRequest /> },
-              { path: "create", element: <NewAllowanceRequest /> },
-              { path: "review", element: <ReviewAllowanceRequest /> },
-              { path: "history", element: <AllowanceRequestHistory /> },
-              { path: ":requestId", element: <AllowanceRequestDetail /> },
+              { path: "", handle: { title: "용돈" }, element: <AllowanceRequest /> },
+              { path: "create", handle: { title: "용돈 요청하기" }, element: <NewAllowanceRequest /> },
+              { path: "review", handle: { title: "용돈 요청 확인" }, element: <ReviewAllowanceRequest /> },
+              { path: "history", handle: { title: "용돈 요청 내역" }, element: <AllowanceRequestHistory /> },
+              { path: ":requestId", handle: { title: "용돈 요청 상세" }, element: <AllowanceRequestDetail /> },
             ],
           },
         ],
@@ -122,70 +120,71 @@ const MainRouter = createBrowserRouter([
       {
         path: "mission",
         children: [
-          { path: "", element: <Mission /> },
-          { path: ":id", element: <MissionDetail /> },
-          { path: "history", element: <MissionHistory /> },
-          { path: "create", element: <CreateMission /> },
-          { path: "amount", element: <CreateMissionPrice /> },
-          { path: "member", element: <CreateMissionMember /> },
-          { path: "complete", element: <CreateMissionComplete /> },
-          { path: "request/send/:id", element: <MissionSendDetail /> },
-          { path: "request/receive/:id", element: <MissionReceiveDetail /> },
+          { path: "", handle: { title: "미션" }, element: <Mission /> },
+          { path: ":id", handle: { title: "미션 상세" }, element: <MissionDetail /> },
+          { path: "history", handle: { title: "미션 기록" }, element: <MissionHistory /> },
+          { path: "create", handle: { title: "미션 요청하기" }, element: <CreateMission /> },
+          { path: "amount", handle: { title: "미션 보상 입력" }, element: <CreateMissionPrice /> },
+          { path: "member", handle: { title: "미션을 요청할 보호자" }, element: <CreateMissionMember /> },
+          { path: "complete", handle: { title: "미션 요청 완료" }, element: <CreateMissionComplete /> },
+          { path: "request/send/:id", handle: { title: "보낸 미션 상세" }, element: <MissionDetail /> },
+          { path: "request/receive/:id", handle: { title: "받은 미션 상세" }, element: <MissionDetail /> },
         ],
       },
       {
         path: "invest",
         children: [
-          { path: "", element: <PaperInvest /> },
+          { path: "", handle: { title: "모의투자", views: { market: "시장 탐색", account: "모의 계좌", activity: "모의투자 거래 기록", fx: "모의 환전" } }, element: <PaperInvest /> },
           ...["start", "trading", "member", "suggest", "send", "stocklist"].map((path) => ({
             path,
             element: <Navigate to="/invest" replace />,
           })),
-          { path: "history", element: <InvestHistory /> },
-          { path: "history/:id", element: <SuggestionDetail /> },
-          { path: "tradehistory", element: <TradeHistory /> },
-          { path: "investhistory", element: <InvestAccountHistory /> },
+          { path: "history", handle: { title: "모의투자 제안 기록" }, element: <InvestHistory /> },
+          { path: "history/:id", handle: { title: "모의투자 제안 상세" }, element: <SuggestionDetail /> },
+          { path: "tradehistory", handle: { title: "모의투자 거래 기록" }, element: <TradeHistory /> },
+          { path: "investhistory", handle: { title: "모의투자 계좌 기록" }, element: <InvestAccountHistory /> },
         ],
       },
       {
         path: "/loan",
         children: [
-          { path: "main", element: <Main /> },
-          { path: "who", element: <FromWho /> },
-          { path: "money", element: <Money /> },
-          { path: "period", element: <Period /> },
-          { path: "message", element: <Message /> },
-          { path: "review", element: <LoanReview /> },
-          { path: "complete", element: <Complete /> },
-          { path: "history", element: <LoanHistory /> },
-          { path: "detail/:loanId", element: <LoanDetail /> },
-          { path: "detail/:loanId/repay", element: <RepaymentReview /> },
-          { path: "detail/:loanId/repayments/:repaymentId", element: <RepaymentReceipt /> },
-          { path: "detailOnGoing/:loanId", element: <LoanDetailOnGoing /> },
-          { path: "credit", element: <CreditScoreInfo /> },
+          { path: "main", handle: { title: "대출" }, element: <Main /> },
+          { path: "who", handle: { title: "대출을 요청할 보호자" }, element: <FromWho /> },
+          { path: "money", handle: { title: "대출 금액 입력" }, element: <Money /> },
+          { path: "period", handle: { title: "대출 기간 선택" }, element: <Period /> },
+          { path: "message", handle: { title: "대출 요청 내용" }, element: <Message /> },
+          { path: "review", handle: { title: "대출 신청 확인" }, element: <LoanReview /> },
+          { path: "complete", handle: { title: "대출 신청 완료" }, element: <Complete /> },
+          { path: "history", handle: { title: "대출 기록" }, element: <LoanHistory /> },
+          { path: "detail/:loanId", handle: { title: "대출 상세" }, element: <LoanDetail /> },
+          { path: "detail/:loanId/repay", handle: { title: "대출 상환 확인" }, element: <RepaymentReview /> },
+          { path: "detail/:loanId/repayments/:repaymentId", handle: { title: "상환 영수증" }, element: <RepaymentReceipt /> },
+          { path: "detailOnGoing/:loanId", handle: { title: "진행 중인 대출" }, element: <LoanDetailOnGoing /> },
+          { path: "credit", handle: { title: "신뢰도" }, element: <CreditScoreInfo /> },
         ],
       },
       {
         path: "/account",
         children: [
+          { path: "history", handle: { title: "계좌 입출금 내역" }, element: <AccountHistory status={1} /> },
           { path: "simulation", element: <Navigate to="/invest?view=account" replace /> },
           {
             path: "select",
-            element: <SelectAccount />,
+            handle: { title: "보낼 계좌 선택" }, element: <SelectAccount />,
           },
           {
             path: "money",
-            element: <AccountMoney />,
+            handle: { title: "보낼 금액 입력" }, element: <AccountMoney />,
           },
           {
             path: "send",
-            element: <Send />,
+            handle: { title: "송금 확인" }, element: <Send />,
           },
           {
             path: "complete",
-            element: <SendMoneyComplete />,
+            handle: { title: "송금 완료" }, element: <SendMoneyComplete />,
           },
-          { path: "complete/:transferId", element: <SendMoneyComplete /> },
+          { path: "complete/:transferId", handle: { title: "송금 완료" }, element: <SendMoneyComplete /> },
         ],
       },
     ],

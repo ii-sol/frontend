@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { LuCalendarDays, LuChevronRight, LuList, LuPlus } from "react-icons/lu";
 import styled from "styled-components";
 import RegularAllowanceCard from "../../../components/Allowance/RegularAllowanceCard";
-import { CommandButton, CommandIssue, CommandPanel } from "../../../components/common/CommandPanel";
+import { CommandButton, CommandIssue, CommandPanel, CommandSkeleton } from "../../../components/common/CommandPanel";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
 import { allowanceStatus, allowanceTime, requestsPath } from "./allowanceActivity";
@@ -55,7 +55,7 @@ export default function AllowanceRequest({ history = false }) {
       {!history && <RegularAllowance childId={childId} />}
       <AllowanceSection aria-label="내 용돈 요청">
         <h2>{history ? "보낸 요청" : "최근 진행 중인 요청"}</h2>
-        {!current && <p role="status">요청을 불러오고 있어요.</p>}
+        {!current && <CommandSkeleton label="용돈 요청 조회 중" />}
         {current?.error && (
           <>
             <CommandIssue role="alert">{current.error}</CommandIssue>
@@ -107,7 +107,7 @@ function RegularAllowance({ childId }) {
   return (
     <AllowanceSection aria-label="정기 용돈">
       <h2>정기 용돈</h2>
-      {!current ? <p role="status">정기 용돈 조회 중이에요.</p> : current.error ? (
+      {!current ? <CommandSkeleton label="정기 용돈 조회 중" /> : current.error ? (
         <CommandIssue role="status">{current.error}</CommandIssue>
       ) : <RegularAllowanceCard regularAllowance={current.value} />}
       <AllowanceLink className="schedule" to="/allowance/regular">

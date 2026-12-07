@@ -11,10 +11,10 @@ const initialState = {
 
 export const fetchFamilyInfo = createAsyncThunk(
   "user/fetchFamilyInfo",
-  async (data, thunkAPI) => {
-    const response = await reqFetchFamilyInfo();
-    console.log(response);
-    return response;
+  async (_, { signal }) => {
+    const data = await reqFetchFamilyInfo(signal);
+    if (data?.success !== true || !Array.isArray(data.response)) throw new Error("Invalid guardian list");
+    return data.response;
   }
 );
 
@@ -52,14 +52,16 @@ const userSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchFamilyInfo.fulfilled, (state, action) => {
+        if (state.familyRequestId !== action.meta.requestId || state.userInfo?.sn !== action.meta.arg) return;
         state.loading = "fulfilled";
-        state.userInfo.familyInfo = action.payload.response;
+        state.userInfo.familyInfo = action.payload;
       })
-      .addCase(fetchFamilyInfo.pending, (state) => {
+      .addCase(fetchFamilyInfo.pending, (state, action) => {
+        state.familyRequestId = action.meta.requestId;
         state.loading = "pending";
       })
-      .addCase(fetchFamilyInfo.rejected, (state) => {
-        state.loading = "rejected";
+      .addCase(fetchFamilyInfo.rejected, (state, action) => {
+        if (state.familyRequestId === action.meta.requestId && !action.meta.aborted) state.loading = "rejected";
       });
   },
 });

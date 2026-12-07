@@ -75,7 +75,7 @@ export default function EducationReview({ decision = false }) {
         {unconfirmed && !pending && (
           <>
             <p className="education-notice" role="alert">저장 결과를 확인하지 못했어요. 같은 기록으로 다시 확인할 수 있어요.</p>
-            <Link to={decision ? backTo : goalsPath}>저장된 기록 확인</Link>
+            <Link className="education-button" to={decision ? backTo : goalsPath}>저장된 기록 확인</Link>
           </>
         )}
         {pending && <p role="status">저장 결과를 확인 중이에요.</p>}

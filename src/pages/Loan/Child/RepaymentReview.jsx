@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
 import { baseInstance } from "../../../services/api";
 import { commandError, hasUnconfirmedAttempt, isUnconfirmed, recordUnconfirmedAttempt, unwrapResponse, won } from "../../../services/command";
 import { loanApiPath, loanDetailPath, loanIdValid } from "./loanApi";
@@ -57,7 +57,7 @@ export default function RepaymentReview() {
       {unconfirmed && !pending && (
         <>
           <CommandIssue role="alert">상환 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요.</CommandIssue>
-          <Link to={loanDetailPath(loanId)}>대출 상세에서 상태 확인</Link>
+          <CommandLink to={loanDetailPath(loanId)}>대출 상세에서 상태 확인</CommandLink>
         </>
       )}
       {pending && <p role="status">상환 결과를 확인 중이에요.</p>}

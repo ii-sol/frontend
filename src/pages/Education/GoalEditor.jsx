@@ -3,9 +3,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { baseInstance } from "../../services/api";
 import { commandError, requestKey, unwrapResponse } from "../../services/command";
 import { useOwnedRead } from "../../services/useOwnedRead";
+import { formatMoneyInput } from "../../utils/moneyInput";
 import { isCalendarDate } from "../Activity/calendarDate";
 import EducationLayout, { EducationReadState } from "./EducationLayout";
-import { goalIdValid, goalPath, goalsPath, goalUrl, wholeWon } from "./educationApi";
+import { goalIdValid, goalPath, goalsPath, goalUrl, readEducationAmount, wholeWon } from "./educationApi";
 
 const empty = { title: "", targetWon: "", savedWon: "", weeklyWon: "", targetDate: "", shared: false, archived: false };
 
@@ -92,14 +93,14 @@ function GoalForm({ initial, goal, owner, refresh }) {
       <label htmlFor="goal-title">목표 이름</label>
       <input id="goal-title" maxLength={80} value={draft.title} onChange={(event) => update("title", event.target.value)} disabled={pending || conflict} />
       <label htmlFor="goal-target">목표 금액 (원)</label>
-      <input id="goal-target" inputMode="numeric" maxLength={13} value={draft.targetWon}
-        onChange={(event) => update("targetWon", event.target.value)} disabled={pending || conflict} />
+      <input id="goal-target" inputMode="numeric" maxLength={14} value={formatMoneyInput(draft.targetWon)}
+        onChange={(event) => update("targetWon", readEducationAmount(event.target))} disabled={pending || conflict} />
       <label htmlFor="goal-saved">이미 모은 돈 (원)</label>
-      <input id="goal-saved" inputMode="numeric" maxLength={13} value={draft.savedWon}
-        onChange={(event) => update("savedWon", event.target.value)} disabled={pending || conflict} />
+      <input id="goal-saved" inputMode="numeric" maxLength={14} value={formatMoneyInput(draft.savedWon)}
+        onChange={(event) => update("savedWon", readEducationAmount(event.target))} disabled={pending || conflict} />
       <label htmlFor="goal-weekly">매주 모을 돈 (원)</label>
-      <input id="goal-weekly" inputMode="numeric" maxLength={13} value={draft.weeklyWon}
-        onChange={(event) => update("weeklyWon", event.target.value)} disabled={pending || conflict} />
+      <input id="goal-weekly" inputMode="numeric" maxLength={14} value={formatMoneyInput(draft.weeklyWon)}
+        onChange={(event) => update("weeklyWon", readEducationAmount(event.target))} disabled={pending || conflict} />
       <label htmlFor="goal-date">원하는 목표일 (선택)</label>
       <input id="goal-date" type="date" value={draft.targetDate} onChange={(event) => update("targetDate", event.target.value)} disabled={pending || conflict} />
       <label className="education-check">

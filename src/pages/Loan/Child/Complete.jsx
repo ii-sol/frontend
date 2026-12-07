@@ -1,7 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
-import { Link, useLocation } from "react-router-dom";
-import { CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { useLocation } from "react-router-dom";
+import { CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
 import { won } from "../../../services/command";
 
 export default function Complete() {
@@ -21,7 +21,7 @@ export default function Complete() {
           </CommandRows>
         </>
       ) : <p>신청 진행 상태를 대출 화면에서 확인할 수 있어요.</p>}
-      <Link to="/loan/main">신청 목록 확인</Link>
+      <CommandLink to="/loan/main">신청 목록 확인</CommandLink>
     </CommandPanel>
   );
 }

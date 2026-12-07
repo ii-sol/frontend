@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import tw from "twin.macro";
+import { useState } from "react";
 import { styled } from "styled-components";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { BottomSheet } from "react-spring-bottom-sheet";
 import "react-spring-bottom-sheet/dist/style.css";
 
@@ -14,12 +14,8 @@ const DateHeader = () => {
   const month = useSelector((state) => state.history.month);
   const currentDate = new Date();
 
-  const [title, setTitle] = useState(`${year}년 ${month}월`);
   const [openFilter, setOpenFilter] = useState(false);
-
-  useEffect(() => {
-    setTitle(`${year}년 ${month}월`);
-  }, [year, month]);
+  const title = `${year}년 ${month}월`;
 
   const handleOpenFilter = () => {
     setOpenFilter(true);
@@ -57,11 +53,11 @@ const DateHeader = () => {
 
   return (
     <Container>
-      <button onClick={onDecreaseMonth}>{"<"}</button>
-      <Content onClick={handleOpenFilter}>{title}</Content>
-      <button onClick={onIncreaseMonth} disabled={isNextButtonDisabled()}>
-        {">"}
-      </button>
+      <MonthAction type="button" aria-label="이전 달" onClick={onDecreaseMonth}><LuChevronLeft aria-hidden="true" /></MonthAction>
+      <MonthAction type="button" aria-label={`${title} 조회 월 선택`} aria-haspopup="dialog" aria-expanded={openFilter} onClick={handleOpenFilter}>{title}</MonthAction>
+      <MonthAction type="button" aria-label="다음 달" onClick={onIncreaseMonth} disabled={isNextButtonDisabled()}>
+        <LuChevronRight aria-hidden="true" />
+      </MonthAction>
       <BottomSheet open={openFilter} onDismiss={handleDismiss}>
         <FilterOptions onClose={handleDismiss} />
       </BottomSheet>
@@ -74,17 +70,26 @@ export default DateHeader;
 const Container = styled.div`
   display: flex;
   width: 100%;
-  height: 45px;
   background: #f0f7ff;
-  padding: 10px;
+  padding: 2px 4px;
   border-radius: 15px;
   justify-content: space-between;
+  align-items: center;
   font-size: 15px;
   font-weight: 500;
 `;
 
-const Content = styled.div`
-  display: flex;
+const MonthAction = styled.button`
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 6px;
+  color: #214e8a;
+  font-weight: 680;
+
+  &:hover:not(:disabled) { background: #deebff; }
+  &:disabled { opacity: .55; }
 `;

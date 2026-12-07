@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { baseInstance } from "../../services/api";
 import { commandError, isUnconfirmed, requestKey, unwrapResponse } from "../../services/command";
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 import { isCalendarDate } from "./calendarDate";
 import { calendarPath } from "./useCalendarQuery";
 
@@ -53,8 +54,8 @@ export default function SpendingEditor({ date, today, item, onClose, onSaved }) 
       <input id="money-record-date" type="date" max={today} value={recordDate}
         onChange={(event) => setRecordDate(event.target.value)} disabled={pending || unconfirmed} />
       <label htmlFor="money-record-amount">지출 금액 (원)</label>
-      <input id="money-record-amount" inputMode="numeric" maxLength={10} value={amount}
-        onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} disabled={pending || unconfirmed} />
+      <input id="money-record-amount" inputMode="numeric" value={formatMoneyInput(amount)}
+        onChange={(event) => setAmount(readMoneyInput(event.target, 10))} disabled={pending || unconfirmed} />
       <label htmlFor="money-record-note">메모 (선택)</label>
       <textarea id="money-record-note" rows={2} maxLength={160} value={note}
         onChange={(event) => setNote(event.target.value)} disabled={pending || unconfirmed} />

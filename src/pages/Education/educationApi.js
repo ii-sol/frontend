@@ -1,3 +1,5 @@
+import { readMoneyInput } from "../../utils/moneyInput";
+
 export const goalsUrl = "/v2/education/goals";
 export const goalsPath = "/education/goals";
 export const practicePath = "/education/practice";
@@ -41,4 +43,8 @@ export function wholeWon(value) {
   if (!/^(?:\d{1,10}|\d{1,3}(?:,\d{3}){1,3})$/.test(text)) return NaN;
   const amount = Number(text.replaceAll(",", ""));
   return amount <= 2147483647 ? amount : NaN;
+}
+
+export function readEducationAmount(input) {
+  return /^[\d,]*$/.test(input.value) ? readMoneyInput(input, 10) : input.value;
 }

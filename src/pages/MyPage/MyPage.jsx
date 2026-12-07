@@ -8,7 +8,7 @@ import LogoutButton from "~/components/Auth/LogoutButton";
 import { CommandIssue } from "../../components/common/CommandPanel";
 import Profile from "../../components/MyPage/Profile";
 import { fetchUserInfo, deleteParent } from "../../services/user";
-import { removeFamilyMember } from "../../store/reducers/Auth/user";
+import { fetchFamilyInfo, removeFamilyMember } from "../../store/reducers/Auth/user";
 import defaultProfile from "~/assets/img/common/character/character_sol.svg";
 import availableProfiles from "../../assets/data/profileImages";
 
@@ -17,8 +17,9 @@ const emptyFamily = [];
 export default function MyPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const sn = useSelector((state) => state.user.userInfo.sn);
+  const sn = useSelector((state) => state.user.userInfo?.sn);
   const family = useSelector((state) => state.user.userInfo.familyInfo) ?? emptyFamily;
+  const familyStatus = useSelector((state) => state.user.loading);
   const [profile, setProfile] = useState(null);
   const [profileRevision, setProfileRevision] = useState(0);
   const [editingFamily, setEditingFamily] = useState(false);
@@ -39,6 +40,12 @@ export default function MyPage() {
     });
     return () => { active = false; };
   }, [sn, profileRevision]);
+
+  useEffect(() => {
+    if (!sn) return;
+    const request = dispatch(fetchFamilyInfo(sn));
+    return () => request.abort();
+  }, [dispatch, sn]);
 
   async function unlink() {
     if (pending || !family.some((member) => member.sn === selected)) return;
@@ -66,7 +73,9 @@ export default function MyPage() {
           {current?.error ? <>
             <CommandIssue role="alert">프로필을 가져오지 못했어요.</CommandIssue>
             <Action type="button" onClick={() => setProfileRevision((value) => value + 1)}>다시 조회</Action>
-          </> : <p role="status">프로필을 불러오는 중이에요.</p>}
+          </> : <div className="isol-skeleton" role="status" aria-label="프로필을 불러오는 중이에요" aria-busy="true">
+            <div className="isol-skeleton-line" /><div className="isol-skeleton-line" />
+          </div>}
         </Panel>
       )}
       <Panel aria-labelledby="my-family-title">
@@ -79,7 +88,12 @@ export default function MyPage() {
             setFamilyNotice("");
           }}>{editingFamily ? "취소" : "연결 관리"}</Action>}
         </Heading>
-        {family.length ? (
+        {familyStatus === "pending" ? <div className="isol-skeleton" role="status" aria-label="연결된 보호자를 확인 중이에요" aria-busy="true">
+          <div className="isol-skeleton-line" /><div className="isol-skeleton-line" />
+        </div> : familyStatus === "rejected" ? <div role="alert">
+          <p>연결된 보호자를 불러오지 못했어요.</p>
+          <Action type="button" onClick={() => dispatch(fetchFamilyInfo(sn))}>다시 조회</Action>
+        </div> : family.length ? (
           <FamilyList>
             {family.map((member) => {
               const image = availableProfiles.find((item) => Number(item.id) === Number(member.profileId))?.src ?? defaultProfile;

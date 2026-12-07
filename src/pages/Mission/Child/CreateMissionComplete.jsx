@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { setInitialState } from "../../../store/reducers/Mission/mission";
 import tw from "twin.macro";
@@ -8,7 +8,7 @@ import * as S from "../../../styles/GlobalStyles";
 
 import Header from "~/components/common/Header";
 import { normalizeNumber } from "../../../utils/normalizeNumber";
-import { missionDeadlineLabel, missionDeadlineTimestamp } from "../../../components/Mission/missionDeadlineUtils.js";
+import { missionDeadlineLabel } from "../../../components/Mission/missionDeadlineUtils.js";
 
 import CompleteImage from "~/assets/img/common/complete.svg";
 
@@ -16,17 +16,11 @@ const CreateMissionComplete = () => {
   const requestData = useSelector((state) => state.mission);
   const dispatch = useDispatch();
 
-  const today = new Date();
-  const dueDate = missionDeadlineTimestamp(requestData.dueDate);
-  const threeDaysFromNow = new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000);
-
-  const responseDeadline = dueDate && dueDate - today.getTime() <= 2 * 24 * 60 * 60 * 1000 ? dueDate : threeDaysFromNow;
-  const formattedDate = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" }).format(responseDeadline);
-
   const navigate = useNavigate();
 
   const familyInfo = useSelector((state) => state.user.userInfo.familyInfo) || [];
-  const parentName = familyInfo.find((member) => Number(member?.sn) === requestData.parentSn)?.name;
+  const receivedName = useLocation().state?.parentName;
+  const parentName = receivedName || familyInfo.find((member) => Number(member?.sn) === requestData.parentSn)?.name || "보호자";
 
   const handleLeftClick = () => {
     navigate("/mission");
@@ -37,13 +31,14 @@ const CreateMissionComplete = () => {
     navigate("/mission");
   };
 
+  if (!requestData.content) return <Navigate to="/mission" replace />;
   return (
     <S.Container>
       <Header left={"<"} onLeftClick={handleLeftClick} title={"미션"} />
       <S.FormWrapper>
         <S.StepWrapper>
           <CompleteContainer>
-            <Img src={CompleteImage} alt="complete" />
+            <Img src={CompleteImage} alt="" />
             <S.Question style={{ marginTop: "0px" }}>미션 요청 완료</S.Question>
             <S.CompleteCard tw="text-[20px]">
               <div>{parentName} 님에게</div>
@@ -51,13 +46,11 @@ const CreateMissionComplete = () => {
               <div tw="text-[#154B9B]">{normalizeNumber(requestData.price)}원</div>
               <div>미션 완료일 : {missionDeadlineLabel(requestData.dueDate)}</div>
             </S.CompleteCard>
-            <div tw="text-sm">
-              <span tw="text-[#154B9B]">{formattedDate}</span>까지 응답하지 않으면 취소돼요.
-            </div>
+            <p role="status">응답을 기다리고 있어요.</p>
           </CompleteContainer>
         </S.StepWrapper>
         <S.ButtonWrapper>
-          <S.BottomBtn onClick={handleNext}>완료</S.BottomBtn>{" "}
+          <FinishButton type="button" onClick={handleNext}>완료</FinishButton>
         </S.ButtonWrapper>
       </S.FormWrapper>
     </S.Container>
@@ -67,8 +60,8 @@ const CreateMissionComplete = () => {
 export default CreateMissionComplete;
 
 const Img = styled.img`
-  margin: 60px auto 40px auto;
-  // box-shadow: 0px 0px 80px 0px rgba(151, 178, 221, 0.4);
+  width: clamp(80px, 25vw, 136px);
+  margin: 5px auto 10px;
 `;
 
 const CompleteContainer = styled.div`
@@ -76,4 +69,14 @@ const CompleteContainer = styled.div`
   flex-col
   items-center
   gap-2`}
+`;
+
+const FinishButton = styled.button`
+  width: min(100%, 350px);
+  min-height: 48px;
+  margin: 12px auto 24px;
+  border-radius: 15px;
+  background: #285ca9;
+  color: #fff;
+  font-weight: 700;
 `;

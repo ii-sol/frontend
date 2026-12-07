@@ -47,6 +47,34 @@ export const CommandButton = styled.button`
   &:disabled { opacity: .65; }
 `;
 
+export const CommandLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #cbd9ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #164884;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+
+  &:hover { border-color: #a6bfdf; background: #eef5ff; }
+`;
+
+export function CommandSkeleton({ label }) {
+  return (
+    <div className="isol-skeleton" role="status" aria-label={label} aria-busy="true">
+      <div className="isol-skeleton-line" />
+      <div className="isol-skeleton-line" />
+      <div className="isol-skeleton-line" />
+    </div>
+  );
+}
+
 export const CommandIssue = styled.p`
   padding: 10px 12px;
   border-radius: 8px;

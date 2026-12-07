@@ -1,7 +1,8 @@
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 import React, { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { CommandButton, CommandForm, CommandIssue, CommandPanel } from "../../components/common/CommandPanel";
+import { CommandButton, CommandForm, CommandIssue, CommandPanel, CommandSkeleton } from "../../components/common/CommandPanel";
 import { baseInstance } from "../../services/api";
 import { commandError, requestKey, unwrapResponse, won } from "../../services/command";
 
@@ -55,8 +56,8 @@ export default function AccountMoney() {
       {sender ? (
         <CommandForm onSubmit={review}>
           <label htmlFor="transfer-amount">보낼 금액 (원)</label>
-          <input id="transfer-amount" inputMode="numeric" maxLength={10} value={amount}
-            onChange={(event) => { setAmount(event.target.value.replace(/\D/g, "")); setIssue(""); }} />
+          <input id="transfer-amount" type="text" inputMode="numeric" value={formatMoneyInput(amount)}
+            onChange={(event) => { setAmount(readMoneyInput(event.currentTarget, 10)); setIssue(""); }} />
           <p>보낼 수 있는 금액 {won(sender.balance)}</p>
           {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
           <CommandButton>송금 검토</CommandButton>
@@ -66,7 +67,7 @@ export default function AccountMoney() {
           <CommandIssue role="alert">{lookupIssue}</CommandIssue>
           <CommandButton type="button" onClick={() => setRevision((value) => value + 1)}>잔액 다시 조회</CommandButton>
         </>
-      ) : <p role="status">보낼 수 있는 금액을 조회 중이에요.</p>}
+      ) : <CommandSkeleton label="보낼 수 있는 금액 조회 중" />}
     </CommandPanel>
   );
 }

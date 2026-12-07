@@ -1,9 +1,9 @@
 import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { baseInstance } from "../../../services/api";
 import { commandError, hasUnconfirmedAttempt, isUnconfirmed, recordUnconfirmedAttempt, unwrapResponse, won } from "../../../services/command";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
 
 export default function Review() {
   const navigate = useNavigate();
@@ -54,7 +54,7 @@ export default function Review() {
       {unconfirmed ? (
         <>
           <CommandIssue role="alert">접수 결과를 확인하지 못했어요. 신청 목록에서 먼저 확인해 주세요.</CommandIssue>
-          <Link to="/loan/main">신청 목록 확인</Link>
+          <CommandLink to="/loan/main">신청 목록 확인</CommandLink>
         </>
       ) : (
         <>
