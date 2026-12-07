@@ -137,6 +137,25 @@
 .paper-lines li a:hover { color: #124283; text-decoration: underline; }
 .paper-lines li a svg { flex: none; width: 15px; height: 15px; }
 .paper-lines li > div span { color: var(--paper-subtle); font-size: 12px; }
+.paper-holdings { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.paper-holdings a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(36%) 16px;
+  align-items: center;
+  gap: 9px;
+  min-height: 60px;
+  padding: 9px 10px;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  background: #f1f7ff;
+  color: var(--paper-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.paper-holdings a:hover { background: #e6f0fd; border-color: #b5ceed; }
+.paper-holdings a > span { display: grid; gap: 3px; }
+.paper-holdings a > span:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.paper-holdings small { color: var(--paper-subtle); font-size: 12px; }
 .paper-line-value { text-align: right; }
 .paper-day-group { margin-top: 11px; }
 .paper-day-group h3 { color: var(--paper-subtle); margin-bottom: 5px; }

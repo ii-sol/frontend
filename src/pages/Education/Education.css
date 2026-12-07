@@ -57,6 +57,23 @@
 .education-narrow { max-width: 560px; }
 .education-goal-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: start; }
 .education-goal-summary { grid-column: 1 / -1; }
+.education-goal-progress-summary {
+  display: grid;
+  gap: 12px;
+  padding: clamp(13px, 2.5vw, 20px);
+  border-radius: 14px;
+  background: linear-gradient(112deg, #e8f6ff, #f0effd);
+}
+.education-goal-summary-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.education-goal-summary-top h2 { font-size: clamp(25px, 5vw, 34px); line-height: 1.25; overflow-wrap: anywhere; }
+.education-goal-status { padding: 5px 9px; border-radius: 20px; background: #f9fbff; color: #355578; font-size: 13px; font-weight: 650; }
+.education-goal-progress-summary .education-progress { background: #fff; }
+.education-goal-progress-summary .education-progress::-webkit-progress-bar { background: #fff; }
+.education-goal-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 8px; }
+.education-goal-figures > div { padding: 9px 10px; border: 1px solid var(--edu-border); border-radius: 11px; background: #f8fbff; }
+.education-goal-figures dt { color: var(--edu-secondary); font-size: 13px; }
+.education-goal-figures dd { font-weight: 700; overflow-wrap: anywhere; }
+.education-goal-edit { justify-self: start; }
 .education-button {
   min-height: 44px;
   display: inline-flex;
@@ -209,4 +226,7 @@
 @media (max-width: 415px) {
   .education-practice-goals a { display: flex; width: 100%; }
   .education-practice-actions .education-primary { flex: 1 0 100%; }
+}
+@media (max-width: 370px) {
+  .education-goal-figures > :nth-child(3) { grid-column: 1 / -1; }
 }

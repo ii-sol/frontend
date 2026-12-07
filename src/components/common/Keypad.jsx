@@ -1,26 +1,17 @@
 import React from "react";
 import tw from "twin.macro";
 import { styled } from "styled-components";
+import { LuDelete } from "react-icons/lu";
 
-const Keypad = ({ onNumberClick, onBackspace }) => {
-  const handleClick = (number) => {
-    onNumberClick(number);
-  };
-
+const Keypad = ({ className, onNumberClick, onBackspace }) => {
   return (
-    <Container>
-      <Button onClick={() => handleClick("1")}>1</Button>
-      <Button onClick={() => handleClick("2")}>2</Button>
-      <Button onClick={() => handleClick("3")}>3</Button>
-      <Button onClick={() => handleClick("4")}>4</Button>
-      <Button onClick={() => handleClick("5")}>5</Button>
-      <Button onClick={() => handleClick("6")}>6</Button>
-      <Button onClick={() => handleClick("7")}>7</Button>
-      <Button onClick={() => handleClick("8")}>8</Button>
-      <Button onClick={() => handleClick("9")}>9</Button>
-      <Button onClick={() => handleClick("00")}>00</Button>
-      <Button onClick={() => handleClick("0")}>0</Button>
-      <Button onClick={onBackspace}>←</Button>
+    <Container className={className} role="group" aria-label="숫자 키패드">
+      {["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"].map((number) => (
+        <Button key={number} type="button" onClick={() => onNumberClick(number)}>{number}</Button>
+      ))}
+      <Button type="button" aria-label="마지막 숫자 지우기" onClick={onBackspace}>
+        <LuDelete aria-hidden="true" />
+      </Button>
     </Container>
   );
 };
@@ -42,6 +33,9 @@ const Container = styled.div`
 `;
 
 const Button = styled.button`
+  display: grid;
+  place-items: center;
+  width: 100%;
   height: 80px;
   font-weight: 500;
   font-size: 26px;

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import EducationLayout, { EducationPages, EducationReadState } from "./EducationLayout";
 import { decisionLabels, educationDate, goalIdValid, goalPath, goalsPath, goalUrl, goalVisibility, readEducationAmount, wholeWon } from "./educationApi";
 import { formatMoneyInput } from "../../utils/moneyInput";
@@ -14,6 +15,7 @@ export default function GoalDetail() {
   const goal = resource.current?.value;
   const notice = location.state?.owner === resource.owner ? location.state?.educationNotice : "";
   const remaining = goal ? Math.max(goal.targetWon - goal.savedWon, 0) : 0;
+  const progress = goal ? Math.min(goal.savedWon, goal.targetWon) : 0;
 
   return (
     <EducationLayout title={goal?.title || "저축 목표"} backTo={goalsPath}>
@@ -23,18 +25,25 @@ export default function GoalDetail() {
         <div className="education-goal-layout">
           <section className="education-panel education-goal-summary" aria-label="목표의 현재 계획">
             {notice && <p className="education-notice" role="status">{notice}</p>}
-            <div className="education-actions">
-              <Link className="education-button" to={goalPath(goal.id) + "/edit"}>목표 고치기</Link>
-              <span className="education-muted">{goalVisibility(goal)}</span>
+            <div className="education-goal-progress-summary">
+              <div className="education-goal-summary-top">
+                <div>
+                  <p className="education-muted">모은 돈</p>
+                  <h2>{won(goal.savedWon)}</h2>
+                  <p className="education-muted">목표 {won(goal.targetWon)}</p>
+                </div>
+                <span className="education-goal-status">{goalVisibility(goal)}</span>
+              </div>
+              <progress className="education-progress" aria-label="목표 달성도" value={progress} max={goal.targetWon} />
             </div>
-            <progress className="education-progress" aria-label="목표 달성도" value={Math.min(goal.savedWon, goal.targetWon)} max={goal.targetWon} />
-            <dl className="education-rows">
-              <div><dt>목표 금액</dt><dd>{won(goal.targetWon)}</dd></div>
-              <div><dt>이미 모은 돈</dt><dd>{won(goal.savedWon)}</dd></div>
-              <div><dt>목표까지 남은 돈</dt><dd>{won(remaining)}</dd></div>
+            <dl className="education-goal-figures">
+              <div><dt>목표까지 남은 돈</dt><dd>{remaining === 0 ? "목표 달성" : won(remaining)}</dd></div>
               <div><dt>매주 모을 돈</dt><dd>{won(goal.weeklyWon)}</dd></div>
-              {goal.targetDate && <div><dt>원하는 목표일</dt><dd>{educationDate(goal.targetDate)}</dd></div>}
+              {goal.targetDate && <div><dt>원하는 목표일</dt><dd><time dateTime={goal.targetDate}>{educationDate(goal.targetDate)}</time></dd></div>}
             </dl>
+            <Link className="education-button education-goal-edit" to={goalPath(goal.id) + "/edit"}>
+              <PencilSquareIcon aria-hidden="true" />목표 고치기
+            </Link>
           </section>
           {!goal.archived && <PurchasePractice key={goal.id} goal={goal} owner={resource.owner} remaining={remaining} />}
           <DecisionHistory key={goal.id} goalId={goal.id} />

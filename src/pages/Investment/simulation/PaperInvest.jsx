@@ -51,17 +51,15 @@ function PaperAccount({ account, onAccountChanged }) {
         </div>
         {!positions.length && <p className="paper-notice">보유한 모의투자 종목이 없어요.</p>}
         {!!positions.length && (
-          <ul className="paper-lines">
+          <ul className="paper-holdings">
             {positions.map((position) => (
               <li key={position.instrumentId}>
-                <div>
-                  <Link to={`/invest?${new URLSearchParams({ instrument: position.instrumentId })}`}>{position.name}<ChevronRightIcon aria-hidden="true" /></Link>
-                  <span>{position.quantity}주 · {position.currency}</span>
-                </div>
-                <div className="paper-line-value">
-                  <strong>{money(position.averagePrice, position.currency)}</strong>
-                  <span>평균 매입가</span>
-                </div>
+                <Link to={`/invest?${new URLSearchParams({ view: "market", instrument: position.instrumentId })}`}
+                  aria-label={position.name + " 시세 보기"}>
+                  <span><strong>{position.name}</strong><small>{position.quantity}주 · {position.currency}</small></span>
+                  <span><strong>{money(position.averagePrice, position.currency)}</strong><small>평균 매입가</small></span>
+                  <ChevronRightIcon aria-hidden="true" />
+                </Link>
               </li>
             ))}
           </ul>

@@ -1,65 +1,97 @@
-import React, { useEffect } from "react";
-import tw from "twin.macro";
 import { styled } from "styled-components";
-
 import Keypad from "../common/Keypad";
-import { normalizeNumber } from "../../utils/normalizeNumber";
-
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 import SolImage from "~/assets/img/common/curiousSol.svg";
 
-const KeypadInput = ({ displayedNumber, setDisplayedNumber, initialPrice }) => {
-  useEffect(() => {
-    if (initialPrice !== 0) {
-      setDisplayedNumber(String(initialPrice));
-    }
-  }, [initialPrice, setDisplayedNumber]);
+const maxDigits = 7;
 
-  const handleNumberClick = (number) => {
-    setDisplayedNumber((previous) => {
-      const next = (previous + number).replace(/^0+(?=\d)/, "");
-      return next.length <= 7 ? next : previous;
-    });
-  };
+export default function KeypadInput({ amount, onChange }) {
+  const digits = amount ? String(amount) : "";
 
-  const handleBackspace = () => {
-    if (displayedNumber.length > 1) {
-      setDisplayedNumber((prevNumber) => prevNumber.slice(0, -1));
-    } else {
-      setDisplayedNumber("0");
-    }
-  };
+  function append(number) {
+    const next = (digits + number).replace(/^0+(?=\d)/, "");
+    if (next.length <= maxDigits) onChange(Number(next));
+  }
 
   return (
-    <InputContainer>
-      <Img src={SolImage} alt="sol" />
-      <Amount $displayedNumber={displayedNumber}>{normalizeNumber(displayedNumber)} 원</Amount>
-      <Keypad onNumberClick={handleNumberClick} onBackspace={handleBackspace} />
-    </InputContainer>
+    <>
+      <AmountCard>
+        <div>
+          <label htmlFor="mission-reward">보상 금액</label>
+          <div>
+            <input
+              id="mission-reward"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="0"
+              value={formatMoneyInput(digits)}
+              onChange={(event) => onChange(Number(readMoneyInput(event.currentTarget, maxDigits)))}
+            />
+            <span aria-hidden="true">원</span>
+          </div>
+        </div>
+        <img src={SolImage} alt="" />
+      </AmountCard>
+      <RewardKeypad onNumberClick={append} onBackspace={() => onChange(Number(digits.slice(0, -1)))} />
+    </>
   );
-};
+}
 
-export default KeypadInput;
+const AmountCard = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(52px, 18vw, 85px);
+  align-items: end;
+  gap: 10px;
+  padding: clamp(14px, 4vw, 20px);
+  border: 1px solid #d7e8f7;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #ebf7ff, #f2effd);
 
-const InputContainer = styled.div`
-  ${tw`flex flex-col gap-5 items-center`}
-  font-size: 18px;
+  label { display: block; margin-bottom: 8px; color: #3d5270; font-size: 14px; font-weight: 700; }
+  > div > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 10px;
+    border: 1px solid #c5d9f2;
+    border-radius: 12px;
+    background: #fff;
+  }
+  input {
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #17345d;
+    font: inherit;
+    font-size: clamp(20px, 5.8vw, 30px);
+    font-weight: 770;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  input::placeholder { color: #576e8c; }
+  span { color: #446184; font-size: 15px; font-weight: 650; }
+  img { display: block; width: 100%; height: auto; }
 `;
 
-const Img = styled.img`
-  width: 143px;
-  height: auto;
-  margin-bottom: 16px;
-`;
-
-const Amount = styled.div`
-  width: ${(props) => (props.$displayedNumber && props.$displayedNumber.length > 0 ? "auto" : "123px")};
-  height: 49px;
-  background: #f5f5f5;
-  padding: 10px;
-  border-radius: 15px;
-  font-size: 18px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+const RewardKeypad = styled(Keypad)`
+  gap: 8px;
+  margin: 0;
+  background: transparent;
+  button {
+    height: 48px;
+    border: 1px solid #dbe7f6;
+    border-radius: 12px;
+    background: #fff;
+    color: #244977;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  button:last-child { background: #edf3fc; }
+  button:hover { background: #e2efff; }
+  button:active { background: #d1e4fd; }
 `;

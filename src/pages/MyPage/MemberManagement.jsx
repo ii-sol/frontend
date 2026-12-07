@@ -71,7 +71,7 @@ export default function MemberManagement() {
           <Search>
             <LuSearch aria-hidden="true" />
             <input type="tel" aria-label="보호자 연락처 검색" placeholder="연락처로 검색해봐요" value={search}
-              onChange={(event) => setSearch(event.target.value)} />
+              onChange={(event) => { setSearch(event.target.value); setSelected(null); }} />
           </Search>
           {!current && <div className="isol-skeleton" role="status" aria-label="보호자 목록을 확인 중이에요" aria-busy="true">
             <div className="isol-skeleton-line" /><div className="isol-skeleton-line" />
@@ -86,8 +86,11 @@ export default function MemberManagement() {
                 <li key={member.sn}>
                   <Option type="button" aria-pressed={member.sn === selected?.sn} onClick={() => setSelected(member)}>
                     <img src={availableProfiles.find(({ id }) => id === member.profileId)?.src ?? CharacterImage} alt="" />
-                    <span>{member.name}</span>
-                    {member.sn === selected?.sn && <LuCheck aria-hidden="true" />}
+                    <span className="contact-info">
+                      <strong>{member.name}</strong>
+                      <small>전화번호 끝 {member.phoneNum.slice(-4)}</small>
+                    </span>
+                    <span className="contact-check" aria-hidden="true">{member.sn === selected?.sn && <LuCheck />}</span>
                   </Option>
                 </li>
               ))}
@@ -186,8 +189,21 @@ const Option = styled.button`
   padding: 5px 9px;
   text-align: start;
   img { width: 38px; height: 38px; object-fit: contain; }
-  span { overflow-wrap: anywhere; }
+  .contact-info { display: grid; gap: 3px; overflow-wrap: anywhere; }
+  strong { font-size: 15px; }
+  small { color: #536b89; font-size: 12px; }
+  .contact-check {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid #bdcfe6;
+    border-radius: 50%;
+    color: #fff;
+  }
+  &:hover { border-color: #8bb4e6; }
   &[aria-pressed="true"] { background: #e7f2ff; border-color: #8bb4e6; }
+  &[aria-pressed="true"] .contact-check { background: #245bac; border-color: #245bac; }
 `;
 
 const Secondary = styled.button`
