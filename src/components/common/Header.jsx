@@ -1,13 +1,13 @@
 import React from "react";
 import styled from "styled-components";
-import { MdArrowBackIos } from "react-icons/md";
+import { LuArrowLeft } from "react-icons/lu";
 
 export default function Header({ onLeftClick, title, right, onRightClick, rightLabel }) {
   return (
     <Container>
       {onLeftClick && (
         <Action type="button" aria-label="뒤로 가기" onClick={onLeftClick}>
-          <MdArrowBackIos aria-hidden="true" size={19} />
+          <LuArrowLeft aria-hidden="true" size={19} />
         </Action>
       )}
       <Title>{title}</Title>
@@ -46,12 +46,14 @@ const Action = styled.button`
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  padding: 4px;
+  padding: 4px 8px;
   color: #174985;
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
+  border: 1px solid #dce6f3;
   border-radius: 9px;
+  background: #fff;
   &:hover { background: #e6effb; }
 `;
 

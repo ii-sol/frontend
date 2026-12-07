@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useSearchParams } from "react-router-dom";
+import { LuCalendarDays, LuChevronRight, LuList, LuPlus } from "react-icons/lu";
 import styled from "styled-components";
 import RegularAllowanceCard from "../../../components/Allowance/RegularAllowanceCard";
 import { CommandButton, CommandIssue, CommandPanel } from "../../../components/common/CommandPanel";
@@ -43,12 +44,16 @@ export default function AllowanceRequest({ history = false }) {
 
   return (
     <CommandPanel backTo={history ? "/allowance/irregular" : "/"} title={history ? "용돈 요청 내역" : "용돈 조르기"}>
+      <AllowanceMenu aria-label="용돈 메뉴">
+        <AllowanceLink className="primary" to="/allowance/irregular/create">
+          <LuPlus aria-hidden="true" /> 용돈 요청하기
+        </AllowanceLink>
+        <AllowanceLink to={history ? "/allowance/history" : "/allowance/irregular/history"}>
+          <LuList aria-hidden="true" /> {history ? "계좌 입출금 내역" : "요청 내역 전체 보기"}
+        </AllowanceLink>
+      </AllowanceMenu>
       {!history && <RegularAllowance childId={childId} />}
-      <Actions aria-label="용돈 메뉴">
-        <Link to="/allowance/irregular/create">용돈 요청하기</Link>
-        {history ? <Link to="/allowance/history">계좌 입출금 내역</Link> : <Link to="/allowance/irregular/history">요청 내역 전체 보기</Link>}
-      </Actions>
-      <section aria-label="내 용돈 요청">
+      <AllowanceSection aria-label="내 용돈 요청">
         <h2>{history ? "보낸 요청" : "최근 진행 중인 요청"}</h2>
         {!current && <p role="status">요청을 불러오고 있어요.</p>}
         {current?.error && (
@@ -77,7 +82,7 @@ export default function AllowanceRequest({ history = false }) {
             <CommandButton type="button" onClick={() => move(1)} disabled={current?.rows?.length !== size}>다음</CommandButton>
           </Actions>
         )}
-      </section>
+      </AllowanceSection>
     </CommandPanel>
   );
 }
@@ -100,13 +105,15 @@ function RegularAllowance({ childId }) {
 
   const current = result?.childId === childId ? result : null;
   return (
-    <section aria-label="정기 용돈">
+    <AllowanceSection aria-label="정기 용돈">
       <h2>정기 용돈</h2>
       {!current ? <p role="status">정기 용돈 조회 중이에요.</p> : current.error ? (
         <CommandIssue role="status">{current.error}</CommandIssue>
       ) : <RegularAllowanceCard regularAllowance={current.value} />}
-      <Link to="/allowance/regular">회차별 지급 확인</Link>
-    </section>
+      <AllowanceLink className="schedule" to="/allowance/regular">
+        <LuCalendarDays aria-hidden="true" /> 회차별 지급 확인 <LuChevronRight aria-hidden="true" />
+      </AllowanceLink>
+    </AllowanceSection>
   );
 }
 
@@ -115,6 +122,49 @@ const Actions = styled.nav`
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
+`;
+
+const AllowanceMenu = styled.nav`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  @media (max-width: 379px) { grid-template-columns: 1fr; }
+`;
+
+const AllowanceSection = styled.section`
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #dce6f3;
+  border-radius: 16px;
+  background: #fff;
+
+  h2 { margin: 0; }
+`;
+
+const AllowanceLink = styled(Link)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 9px 10px;
+  border: 1px solid #c9d9ef;
+  border-radius: 11px;
+  background: #fff;
+  color: #184f9b;
+  font-size: 14px;
+  font-weight: 680;
+  text-decoration: none;
+
+  svg { flex: none; width: 17px; height: 17px; }
+  &:hover { background: #eef5ff; }
+  &.primary { background: #1b5fc4; border-color: #1b5fc4; color: #fff; }
+  &.primary:hover { background: #154fa8; }
+  &.schedule { justify-content: flex-start; background: #f5f8fc; }
+  &.schedule:hover { background: #eef5ff; }
+  &.schedule svg:last-child { margin-left: auto; }
 `;
 
 const Activity = styled.ul`

@@ -22,10 +22,11 @@
 .money-calendar-inner :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #2272db; outline-offset: 2px; }
 .money-calendar-inner button:not(:disabled) { cursor: pointer; }
 .money-calendar-inner button:disabled { opacity: .55; }
-.money-calendar-inner a { color: var(--cal-primary); }
-.money-calendar-home { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: 5px; font-size: 13px; }
-.money-calendar-heading { display: flex; align-items: end; justify-content: space-between; gap: 9px; margin-bottom: 12px; }
-.money-calendar-heading p { color: var(--cal-muted); font-weight: 650; font-size: 12px; margin-bottom: 3px; }
+.money-calendar-inner a:not(.isol-back-link) { color: var(--cal-primary); }
+.money-calendar-home { margin-bottom: 13px; }
+.money-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 14px; }
+.money-calendar-heading .money-calendar-primary { min-height: 44px; padding-inline: 12px; }
+.money-calendar-detail-header .money-calendar-button { min-height: 44px; padding-inline: 12px; }
 .money-calendar-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .money-calendar-panel { min-width: 0; border: 1px solid var(--cal-line); border-radius: 13px; background: var(--cal-panel); padding: clamp(8px, 1.8vw, 16px); }
 .money-calendar-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -36,7 +37,7 @@
 .money-calendar-toolbar > div { display: flex; align-items: center; gap: 4px; }
 .money-calendar-toolbar h2 { white-space: nowrap; }
 .money-calendar-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.money-calendar-button { min-height: 37px; min-width: 34px; padding: 6px 8px; border: 1px solid var(--cal-line); border-radius: 7px; background: var(--cal-panel); color: var(--cal-primary); font-size: 13px; font-weight: 650; }
+.money-calendar-button { min-height: 44px; min-width: 44px; padding: 6px 8px; border: 1px solid var(--cal-line); border-radius: 8px; background: var(--cal-panel); color: var(--cal-primary); font-size: 13px; font-weight: 650; }
 .money-calendar-button[aria-pressed="true"] { background: var(--cal-soft); border-color: #c9dafa; color: #154789; }
 .money-calendar-button.money-calendar-primary { background: var(--cal-primary); border-color: var(--cal-primary); color: #fff; }
 .money-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }

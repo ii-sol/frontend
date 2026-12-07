@@ -1,11 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { LuArrowLeft } from "react-icons/lu";
 import styled from "styled-components";
 
 export function CommandPanel({ backTo, backState, pending, title, children }) {
   return (
     <Content>
-      {backTo && !pending && <Link to={backTo} state={backState}>‹ 이전</Link>}
+      {backTo && !pending && (
+        <Link to={backTo} state={backState} className="isol-back-link">
+          <LuArrowLeft aria-hidden="true" />
+          {backTo === "/" ? "홈으로" : "이전 단계"}
+        </Link>
+      )}
       <h1>{title}</h1>
       {children}
     </Content>
@@ -50,19 +56,23 @@ export const CommandIssue = styled.p`
 
 export const CommandForm = styled.form`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  :is(input, select, textarea) {
+  > :is(input, select, textarea) {
+    box-sizing: border-box;
     width: 100%;
+    min-width: 0;
     min-height: 44px;
     border: 1px solid #bdcce1;
     border-radius: 8px;
     padding: 8px 10px;
   }
-  textarea { resize: vertical; }
+  > textarea { resize: vertical; }
 `;
 
 const Content = styled.main`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   width: 100%;
   max-width: 500px;
@@ -72,6 +82,6 @@ const Content = styled.main`
   h1 { margin: 0; font-size: clamp(22px, 6vw, 30px); font-weight: 720; }
   h2 { margin-bottom: 6px; font-size: 17px; font-weight: 700; }
   p { line-height: 1.55; }
-  a { color: #1b5fc4; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  :where(a:not(.isol-back-link)) { color: #1b5fc4; text-underline-offset: 3px; }
   :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #2272db; outline-offset: 3px; }
 `;

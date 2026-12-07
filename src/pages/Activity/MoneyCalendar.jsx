@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { LuArrowLeft } from "react-icons/lu";
 import { useSelector } from "react-redux";
 import { baseInstance } from "../../services/api";
 import { commandError, won } from "../../services/command";
@@ -185,9 +186,9 @@ export default function MoneyCalendar() {
   return (
     <main className="money-calendar-page">
       <div className="money-calendar-inner">
-        <Link to="/" className="money-calendar-home">‹ 홈</Link>
+        <Link to="/" className="isol-back-link money-calendar-home"><LuArrowLeft aria-hidden="true" />홈으로</Link>
         <header className="money-calendar-heading">
-          <div><p>활동</p><h1>돈 캘린더</h1></div>
+          <h1>돈 캘린더</h1>
           <button className="money-calendar-button money-calendar-primary" type="button" disabled={removing}
             onClick={() => openEditor(null)}>지출 기록</button>
         </header>
