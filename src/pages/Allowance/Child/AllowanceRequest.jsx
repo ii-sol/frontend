@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useSearchParams } from "react-router-dom";
-import { LuCalendarDays, LuChevronRight, LuList, LuPlus } from "react-icons/lu";
+import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuList, LuPlus, LuWallet } from "react-icons/lu";
 import styled from "styled-components";
 import RegularAllowanceCard from "../../../components/Allowance/RegularAllowanceCard";
 import { CommandButton, CommandIssue, CommandPanel, CommandSkeleton } from "../../../components/common/CommandPanel";
+import EmptyState from "../../../components/common/EmptyState";
+import { MoneyButton, MoneyCard, MoneyLink, MoneyStatus } from "../../../components/common/MoneyCard";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
-import { allowanceStatus, allowanceTime, requestsPath } from "./allowanceActivity";
+import { allowanceStatus, allowanceTime, allowanceTone, guardianName, requestsPath } from "./allowanceActivity";
 
 const size = 20;
 
@@ -53,7 +55,7 @@ export default function AllowanceRequest({ history = false }) {
         </AllowanceLink>
       </AllowanceMenu>
       {!history && <RegularAllowance childId={childId} />}
-      <AllowanceSection aria-label="내 용돈 요청">
+      <MoneyCard aria-label="내 용돈 요청">
         <h2>{history ? "보낸 요청" : "최근 진행 중인 요청"}</h2>
         {!current && <CommandSkeleton label="용돈 요청 조회 중" />}
         {current?.error && (
@@ -62,27 +64,33 @@ export default function AllowanceRequest({ history = false }) {
             <CommandButton type="button" onClick={() => setRevision((value) => value + 1)}>다시 조회</CommandButton>
           </>
         )}
-        {current?.rows && !rows.length && <p>{history ? "이 페이지에 용돈 요청이 없어요." : "진행 중인 최근 요청이 없어요."}</p>}
-        <Activity>
+        {current?.rows && !rows.length && <EmptyState>{history ? "이 페이지에 용돈 요청이 없어요." : "진행 중인 최근 요청이 없어요."}</EmptyState>}
+        {rows.length > 0 && <Activity aria-label="용돈 요청 목록">
           {rows.map((request) => (
             <li key={request.id}>
               <Link to={"/allowance/irregular/" + request.id} state={history ? { fromHistory: true, page } : undefined}>
-                <span>{family?.find((member) => member.sn === request.parentId)?.name ?? "보호자"}</span>
-                <strong>{won(request.amountWon)}</strong>
-                <span>{allowanceStatus(request.status)}</span>
-                <small>{allowanceTime(request.createdAt)}</small>
+                <span className="request-icon"><LuWallet aria-hidden="true" /></span>
+                <div className="request-person">
+                  <strong>{guardianName(family, request.parentId)}</strong>
+                  <small>{allowanceTime(request.createdAt)}</small>
+                </div>
+                <div className="request-amount">
+                  <strong>{won(request.amountWon)}</strong>
+                  <MoneyStatus data-tone={allowanceTone(request.status)}>{allowanceStatus(request.status)}</MoneyStatus>
+                </div>
+                <LuChevronRight className="request-chevron" aria-hidden="true" />
               </Link>
             </li>
           ))}
-        </Activity>
-        {history && (
+        </Activity>}
+        {history && (page > 0 || current?.rows?.length === size) && (
           <Actions aria-label="요청 내역 페이지">
-            <CommandButton type="button" onClick={() => move(-1)} disabled={page === 0}>이전</CommandButton>
-            <span>{page + 1}페이지</span>
-            <CommandButton type="button" onClick={() => move(1)} disabled={current?.rows?.length !== size}>다음</CommandButton>
+            <MoneyButton type="button" onClick={() => move(-1)} disabled={page === 0}><LuChevronLeft aria-hidden="true" />이전</MoneyButton>
+            <span aria-live="polite">{page + 1}페이지</span>
+            <MoneyButton type="button" onClick={() => move(1)} disabled={current?.rows?.length !== size}>다음<LuChevronRight aria-hidden="true" /></MoneyButton>
           </Actions>
         )}
-      </AllowanceSection>
+      </MoneyCard>
     </CommandPanel>
   );
 }
@@ -105,7 +113,7 @@ function RegularAllowance({ childId }) {
 
   const current = result?.childId === childId ? result : null;
   return (
-    <AllowanceSection aria-label="정기 용돈">
+    <MoneyCard aria-label="정기 용돈">
       <h2>정기 용돈</h2>
       {!current ? <CommandSkeleton label="정기 용돈 조회 중" /> : current.error ? (
         <CommandIssue role="status">{current.error}</CommandIssue>
@@ -113,7 +121,7 @@ function RegularAllowance({ childId }) {
       <AllowanceLink className="schedule" to="/allowance/regular">
         <LuCalendarDays aria-hidden="true" /> 회차별 지급 확인 <LuChevronRight aria-hidden="true" />
       </AllowanceLink>
-    </AllowanceSection>
+    </MoneyCard>
   );
 }
 
@@ -121,6 +129,7 @@ const Actions = styled.nav`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 10px 16px;
 `;
 
@@ -129,62 +138,45 @@ const AllowanceMenu = styled.nav`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 
-  @media (max-width: 379px) { grid-template-columns: 1fr; }
+  @media (max-width: 350px) { grid-template-columns: 1fr; }
 `;
 
-const AllowanceSection = styled.section`
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid #dce6f3;
-  border-radius: 16px;
-  background: #fff;
-
-  h2 { margin: 0; }
-`;
-
-const AllowanceLink = styled(Link)`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+const AllowanceLink = styled(MoneyLink)`
   min-height: 48px;
-  padding: 9px 10px;
-  border: 1px solid #c9d9ef;
-  border-radius: 11px;
-  background: #fff;
-  color: #184f9b;
-  font-size: 14px;
-  font-weight: 680;
-  text-decoration: none;
-
-  svg { flex: none; width: 17px; height: 17px; }
-  &:hover { background: #eef5ff; }
-  &.primary { background: #1b5fc4; border-color: #1b5fc4; color: #fff; }
-  &.primary:hover { background: #154fa8; }
-  &.schedule { justify-content: flex-start; background: #f5f8fc; }
-  &.schedule:hover { background: #eef5ff; }
+  &.primary { background: #225d97; border-color: #225d97; color: #fff; }
+  &.primary:hover { background: #174d82; }
+  &.schedule { justify-content: flex-start; }
   &.schedule svg:last-child { margin-left: auto; }
 `;
 
 const Activity = styled.ul`
-  list-style: none;
+  display: grid;
+  gap: 7px;
   padding: 0;
-  margin: 8px 0;
-  li + li { margin-top: 8px; }
+  margin: 0;
+  list-style: none;
   a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 4px 12px;
-    background: #f5f8fc;
-    padding: 10px;
-    border: 1px solid #dce6f3;
-    border-radius: 8px;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 9px;
+    border: 1px solid #e0ecf7;
+    border-radius: 13px;
+    background: #f6fbff;
+    color: #173b61;
     text-decoration: none;
-    font-size: 14px;
     overflow-wrap: anywhere;
   }
-  small { color: #536782; }
-  strong, small { text-align: right; }
+  a:hover { border-color: #a9c7e1; background: #eaf5ff; }
+  .request-icon { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; background: #e4f1fd; color: #285d92; }
+  .request-person, .request-amount { display: grid; gap: 3px; min-width: 0; font-size: .875rem; }
+  .request-amount { justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
+  small { color: #496681; font-size: .75rem; }
+  .request-chevron { width: 14px; color: #416b91; }
+
+  @media (max-width: 350px) {
+    a { grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; }
+    .request-icon { display: none; }
+  }
 `;

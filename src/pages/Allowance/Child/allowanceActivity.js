@@ -8,9 +8,18 @@ const statusLabels = {
   7: "지급 확인 중",
   8: "지급 보류",
 };
+const statusTones = { 1: "amber", 4: "green", 5: "rose", 7: "blue", 8: "amber" };
 
 export function allowanceStatus(status) {
   return statusLabels[status] ?? "처리 상태 확인 중";
+}
+
+export function allowanceTone(status) {
+  return statusTones[status];
+}
+
+export function guardianName(family, parentId) {
+  return family?.find(({ sn }) => String(sn) === String(parentId))?.name ?? "보호자";
 }
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", {

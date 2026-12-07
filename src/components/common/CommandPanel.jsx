@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { LuArrowLeft } from "react-icons/lu";
 import styled from "styled-components";
 
-export function CommandPanel({ backTo, backState, pending, title, children }) {
+export function CommandPanel({ backTo, backState, backLabel, pending, title, className, children }) {
   return (
-    <Content>
+    <Content className={className}>
       {backTo && !pending && (
         <Link to={backTo} state={backState} className="isol-back-link">
           <LuArrowLeft aria-hidden="true" />
-          {backTo === "/" ? "홈으로" : "이전 단계"}
+          {backLabel ?? (backTo === "/" ? "홈으로" : "이전 단계")}
         </Link>
       )}
       <h1>{title}</h1>

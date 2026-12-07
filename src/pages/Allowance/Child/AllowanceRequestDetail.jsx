@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
+import { LuList, LuWallet } from "react-icons/lu";
+import styled from "styled-components";
+import { CommandButton, CommandIssue, CommandPanel, CommandSkeleton } from "../../../components/common/CommandPanel";
+import { MoneyButton, MoneyCard, MoneyFacts, MoneyLink, MoneyStatus, MoneyTotal } from "../../../components/common/MoneyCard";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
-import { allowanceStatus, allowanceTime, requestsPath } from "./allowanceActivity";
+import { allowanceStatus, allowanceTime, allowanceTone, guardianName, requestsPath } from "./allowanceActivity";
 
 export default function AllowanceRequestDetail() {
   const childId = useSelector((state) => state.user.userInfo?.sn);
@@ -58,8 +61,8 @@ export default function AllowanceRequestDetail() {
   }
 
   return (
-    <CommandPanel backTo={backTo} pending={cancelling} title="용돈 요청 상세">
-      {!current && <p role="status">용돈 요청을 확인 중이에요.</p>}
+    <CommandPanel backTo={backTo} backLabel={location.state?.fromHistory ? "요청 내역으로" : "용돈으로"} pending={cancelling} title="용돈 요청 상세">
+      {!current && <CommandSkeleton label="용돈 요청 상세 조회 중" />}
       {current?.issue && (
         <>
           <CommandIssue role="alert">{current.issue}</CommandIssue>
@@ -68,27 +71,65 @@ export default function AllowanceRequestDetail() {
       )}
       {record && (
         <>
-          <p role="status">{allowanceStatus(record.status)}</p>
-          <CommandRows>
-            <div><dt>받는 보호자</dt><dd>{family?.find((member) => member.sn === record.parentId)?.name ?? "보호자"}</dd></div>
-            <div><dt>요청 금액</dt><dd>{won(record.amountWon)}</dd></div>
-            <div><dt>요청 이유</dt><dd>{record.message}</dd></div>
-            <div><dt>보낸 시각</dt><dd>{allowanceTime(record.createdAt)}</dd></div>
-            {record.dueAt && <div><dt>응답 기한</dt><dd>{allowanceTime(record.dueAt)}</dd></div>}
-          </CommandRows>
-          {record.status === 4 && <CommandLink to="/allowance/history">계좌 입출금 내역</CommandLink>}
+          <Summary aria-label="요청 정보">
+            <div className="request-status">
+              <LuWallet aria-hidden="true" />
+              <MoneyStatus role="status" data-tone={allowanceTone(record.status)}>{allowanceStatus(record.status)}</MoneyStatus>
+            </div>
+            <MoneyTotal><span>요청 금액</span><strong>{won(record.amountWon)}</strong></MoneyTotal>
+            <p>{guardianName(family, record.parentId)}에게 보낸 요청이에요.</p>
+          </Summary>
+          <MoneyCard aria-label="요청 내용">
+            {record.message && <Reason><h2>요청 이유</h2><p>{record.message}</p></Reason>}
+            <MoneyFacts>
+              <div><dt>보낸 시각</dt><dd>{allowanceTime(record.createdAt)}</dd></div>
+              {record.dueAt && <div><dt>응답 기한</dt><dd>{allowanceTime(record.dueAt)}</dd></div>}
+            </MoneyFacts>
+            {record.status === 4 && <MoneyLink to="/allowance/history"><LuList aria-hidden="true" />계좌 입출금 내역</MoneyLink>}
+          </MoneyCard>
           {record.status === 1 && (confirm === identity ? (
-            <>
-              <p>이 용돈 요청을 취소할까요?</p>
-              <CommandButton type="button" disabled={cancelling} onClick={cancel}>
-                {cancelling ? "취소 결과 확인 중" : "취소 확정"}
-              </CommandButton>
-              {!cancelling && <button type="button" onClick={() => setConfirm(null)}>요청 유지</button>}
-            </>
-          ) : <CommandButton type="button" onClick={() => setConfirm(identity)}>요청 취소</CommandButton>)}
+            <MoneyCard role="group" aria-label="용돈 요청 취소 확인">
+              <h2>이 용돈 요청을 취소할까요?</h2>
+              <Decision>
+                <MoneyButton type="button" disabled={cancelling} onClick={() => setConfirm(null)}>요청 유지</MoneyButton>
+                <CancelButton type="button" disabled={cancelling} onClick={cancel}>
+                  {cancelling ? "취소 결과 확인 중" : "취소 확정"}
+                </CancelButton>
+              </Decision>
+            </MoneyCard>
+          ) : <CancelButton type="button" onClick={() => setConfirm(identity)}>요청 취소</CancelButton>)}
         </>
       )}
       {cancelIssue?.identity === identity && record?.status !== 6 && <CommandIssue role="alert">{cancelIssue.message}</CommandIssue>}
     </CommandPanel>
   );
 }
+
+const Summary = styled(MoneyCard)`
+  gap: 4px;
+  background: linear-gradient(110deg, #e4f4ff, #f2efff);
+  .request-status { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .request-status > svg { box-sizing: content-box; width: 19px; height: 19px; padding: 9px; border-radius: 12px; background: #fcfeff; color: #285d92; }
+  > p:last-child { color: #345a80; font-size: .875rem; overflow-wrap: anywhere; }
+`;
+
+const Reason = styled.div`
+  display: grid;
+  gap: 4px;
+  p { white-space: pre-wrap; overflow-wrap: anywhere; }
+`;
+
+const Decision = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+`;
+
+const CancelButton = styled(MoneyButton)`
+  justify-self: start;
+  border-color: #f1d5db;
+  background: #fff4f6;
+  color: #8c3248;
+  &:hover:not(:disabled) { border-color: #e5b9c5; background: #fde9ee; }
+`;

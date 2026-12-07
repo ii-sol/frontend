@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { LuArrowDownLeft, LuArrowLeft, LuArrowUpRight } from "react-icons/lu";
+import { LuArrowDownLeft, LuArrowLeft, LuArrowUpRight, LuCalendarDays } from "react-icons/lu";
 import styled from "styled-components";
 import DateHeader from "../../components/common/History/DateHeader";
 import { baseInstance } from "../../services/api";
 import emptySol from "../../assets/img/common/happySol.svg";
+import { dayLabel, isCalendarDate } from "../Activity/calendarDate";
 
 const movementLabels = { 1: "송금", 2: "이전 거래", 3: "요청 용돈", 4: "정기 용돈", 5: "대출금", 6: "대출 상환" };
 const won = new Intl.NumberFormat("ko-KR");
@@ -72,7 +73,7 @@ export default function AccountHistoryPage({ status = 3 }) {
       </State>}
       {current?.rows?.length > 0 && groupHistory(current.rows).map(([day, transactions]) => (
         <Day key={day}>
-          <h2>{day ? <time dateTime={day}>{day}</time> : "일자 확인 중"}</h2>
+          <h2><LuCalendarDays aria-hidden="true" />{isCalendarDate(day) ? <time dateTime={day}>{dayLabel(day)}</time> : "일자 확인 중"}</h2>
           <ul>
             {transactions.map((item, index) => <Transaction key={item.id ?? index} item={item} />)}
           </ul>
@@ -130,7 +131,8 @@ const Day = styled.section`
   border-radius: 14px;
   background: #f9fbff;
 
-  h2 { padding: 9px 13px; font-size: 13px; font-weight: 700; background: #eaf3ff; }
+  h2 { display: flex; align-items: center; gap: 6px; padding: 9px 13px; font-size: 13px; font-weight: 700; background: #eaf3ff; }
+  h2 svg { color: #285d92; }
 `;
 
 const Movement = styled.li`

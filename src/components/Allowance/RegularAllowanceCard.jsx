@@ -1,5 +1,7 @@
 import React from "react";
 import styled from "styled-components";
+import { LuCalendarDays } from "react-icons/lu";
+import { fullDayLabel, isCalendarDate } from "../../pages/Activity/calendarDate";
 import { won } from "../../services/command";
 
 function calendarDate(value) {
@@ -22,7 +24,10 @@ export default function RegularAllowanceCard({ regularAllowance }) {
           <li key={plan.id}>
             <span>{plan.name || "보호자"}의 정기 용돈</span>
             <strong>{won(plan.amount)}</strong>
-            {from && through && <small>{from} ~ {through}</small>}
+            {isCalendarDate(from) && isCalendarDate(through) && <div className="plan-period">
+              <LuCalendarDays aria-hidden="true" />
+              <small><time dateTime={from}>{fullDayLabel(from)}</time>부터 <time dateTime={through}>{fullDayLabel(through)}</time>까지</small>
+            </div>}
           </li>
         );
       })}
@@ -41,15 +46,16 @@ const PlanList = styled.ul`
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 4px 10px;
-    border: 1px solid #e0eaf7;
-    border-radius: 10px;
+    border: 1px solid #e0ecf7;
+    border-radius: 13px;
     padding: 11px 12px;
-    background: #f5f8fc;
+    background: #f6fbff;
   }
 
   span, strong { overflow-wrap: anywhere; }
   strong { color: #174985; font-variant-numeric: tabular-nums; }
-  small { grid-column: 1 / -1; color: #536782; }
+  .plan-period { display: flex; align-items: baseline; gap: 6px; grid-column: 1 / -1; color: #496681; }
+  .plan-period svg { flex: none; width: 14px; align-self: center; }
 `;
 
 const Empty = styled.p`

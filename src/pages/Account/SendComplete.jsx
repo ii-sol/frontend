@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink, CommandSkeleton } from "../../components/common/CommandPanel";
+import { LuCheck, LuHome, LuList } from "react-icons/lu";
+import styled from "styled-components";
+import { CommandButton, CommandIssue, CommandPanel, CommandSkeleton } from "../../components/common/CommandPanel";
+import { MoneyCard, MoneyFacts, MoneyLink, MoneyTotal } from "../../components/common/MoneyCard";
 import { baseInstance } from "../../services/api";
 import { commandError, unwrapResponse, won } from "../../services/command";
 
@@ -46,14 +49,30 @@ export default function SendComplete() {
       )}
       {receipt && !succeeded && <p role="status">송금 처리 상태를 확인 중이에요.</p>}
       {succeeded && (
-        <CommandRows>
-          <div><dt>받는 분</dt><dd>{receipt.receiverName}</dd></div>
-          <div><dt>보낸 금액</dt><dd>{won(receipt.amountWon)}</dd></div>
-          <div><dt>송금 후 잔액</dt><dd>{won(receipt.senderBalanceWon)}</dd></div>
-          {Number.isFinite(createdAt) && <div><dt>보낸 시각</dt><dd>{receiptTime.format(createdAt)}</dd></div>}
-        </CommandRows>
+        <TransferCard aria-label="송금 영수증">
+          <MoneyTotal><LuCheck aria-hidden="true" /><span>보낸 금액</span><strong>{won(receipt.amountWon)}</strong></MoneyTotal>
+          <MoneyFacts>
+            <div><dt>받는 분</dt><dd>{receipt.receiverName}</dd></div>
+            <div><dt>송금 후 잔액</dt><dd>{won(receipt.senderBalanceWon)}</dd></div>
+            {Number.isFinite(createdAt) && <div><dt>보낸 시각</dt><dd><time dateTime={new Date(createdAt).toISOString()}>{receiptTime.format(createdAt)}</time></dd></div>}
+          </MoneyFacts>
+        </TransferCard>
       )}
-      <CommandLink to="/">홈으로 가기</CommandLink>
+      <Links>
+        {succeeded && <MoneyLink to="/account/history"><LuList aria-hidden="true" />계좌 입출금 내역</MoneyLink>}
+        <MoneyLink to="/"><LuHome aria-hidden="true" />홈으로 가기</MoneyLink>
+      </Links>
     </CommandPanel>
   );
 }
+
+const TransferCard = styled(MoneyCard)`
+  background: linear-gradient(110deg, #edf9f5, #eaf5ff);
+  svg { box-sizing: content-box; width: 20px; height: 20px; padding: 9px; margin-bottom: 6px; border-radius: 12px; background: #d9f3e8; color: #235e4c; }
+`;
+
+const Links = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;

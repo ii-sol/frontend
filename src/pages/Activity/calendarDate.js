@@ -12,6 +12,14 @@ const dateLabel = new Intl.DateTimeFormat("ko-KR", {
   weekday: "long",
 });
 
+const fullDateLabel = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "UTC",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  weekday: "short",
+});
+
 export function todayInSeoul() {
   return seoulDate.format(new Date());
 }
@@ -40,6 +48,10 @@ export function monthLabel(month) {
 
 export function dayLabel(date) {
   return dateLabel.format(new Date(date + "T00:00:00Z"));
+}
+
+export function fullDayLabel(date) {
+  return fullDateLabel.format(new Date(date + "T00:00:00Z"));
 }
 
 export function monthCells(month) {

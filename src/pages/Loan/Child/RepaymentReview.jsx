@@ -1,9 +1,12 @@
 import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink } from "../../../components/common/CommandPanel";
+import { LuChevronRight } from "react-icons/lu";
+import { CommandButton, CommandIssue, CommandPanel } from "../../../components/common/CommandPanel";
+import { MoneyCard, MoneyFacts, MoneyLink, MoneyTotal } from "../../../components/common/MoneyCard";
 import { baseInstance } from "../../../services/api";
 import { commandError, hasUnconfirmedAttempt, isUnconfirmed, recordUnconfirmedAttempt, unwrapResponse, won } from "../../../services/command";
+import { fullDayLabel, isCalendarDate } from "../../Activity/calendarDate";
 import { loanApiPath, loanDetailPath, loanIdValid } from "./loanApi";
 
 export default function RepaymentReview() {
@@ -46,18 +49,20 @@ export default function RepaymentReview() {
   }
 
   return (
-    <CommandPanel backTo={unconfirmed ? undefined : loanDetailPath(loanId)} backState={{ repayment: draft }} pending={pending} title="상환 검토">
-      <CommandRows>
-        <div><dt>회차 납부일</dt><dd>{draft.dueDate}</dd></div>
-        <div><dt>이번 회차 남은 금액</dt><dd>{won(draft.remainingWon)}</dd></div>
-        <div><dt>지금 납부할 금액</dt><dd>{won(draft.amountWon)}</dd></div>
-      </CommandRows>
-      <p>상환금은 이자부터 납부하고, 남은 금액은 원금에 반영돼요.</p>
+    <CommandPanel backTo={unconfirmed ? undefined : loanDetailPath(loanId)} backLabel="상환 금액 수정" backState={{ repayment: draft }} pending={pending} title="상환 검토">
+      <MoneyCard aria-label="상환 정보">
+        <MoneyTotal><span>지금 납부할 금액</span><strong>{won(draft.amountWon)}</strong></MoneyTotal>
+        <MoneyFacts>
+          <div><dt>회차 납부일</dt><dd>{isCalendarDate(draft.dueDate) ? <time dateTime={draft.dueDate}>{fullDayLabel(draft.dueDate)}</time> : "날짜 확인 중"}</dd></div>
+          <div><dt>이번 회차 남은 금액</dt><dd>{won(draft.remainingWon)}</dd></div>
+        </MoneyFacts>
+        <p>상환금은 이자부터 납부하고, 남은 금액은 원금에 반영돼요.</p>
+      </MoneyCard>
       {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
       {unconfirmed && !pending && (
         <>
           <CommandIssue role="alert">상환 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요.</CommandIssue>
-          <CommandLink to={loanDetailPath(loanId)}>대출 상세에서 상태 확인</CommandLink>
+          <MoneyLink to={loanDetailPath(loanId)}>대출 상세에서 상태 확인<LuChevronRight aria-hidden="true" /></MoneyLink>
         </>
       )}
       {pending && <p role="status">상환 결과를 확인 중이에요.</p>}

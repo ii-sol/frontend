@@ -1,7 +1,10 @@
 import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
-import { CommandButton, CommandIssue, CommandPanel, CommandRows, CommandLink, CommandSkeleton } from "../../../components/common/CommandPanel";
+import { LuCalendarDays, LuCheck, LuChevronRight } from "react-icons/lu";
+import styled from "styled-components";
+import { CommandButton, CommandIssue, CommandPanel, CommandSkeleton } from "../../../components/common/CommandPanel";
+import { MoneyCard, MoneyFacts, MoneyLink, MoneyTotal } from "../../../components/common/MoneyCard";
 import { baseInstance } from "../../../services/api";
 import { commandError, unwrapResponse, won } from "../../../services/command";
 import { loanDateTime } from "./LoanFinancials";
@@ -41,7 +44,7 @@ export default function RepaymentReceipt() {
   }
 
   return (
-    <CommandPanel title={confirmed ? "상환 완료" : declined ? "상환 미처리" : "상환 결과"} backTo={backTo} pending={pending}>
+    <CommandPanel title={confirmed ? "상환 완료" : declined ? "상환 미처리" : "상환 결과"} backTo={backTo} backLabel="대출 상세로" pending={pending}>
       {!valid && <CommandIssue role="alert">상환 영수증 번호를 확인해 주세요.</CommandIssue>}
       {valid && !current && <CommandSkeleton label="상환 결과 조회 중" />}
       {current?.error && (
@@ -52,17 +55,22 @@ export default function RepaymentReceipt() {
       )}
       {receipt && (
         <>
-          <CommandRows>
-            <div><dt>회차</dt><dd>{receipt.installmentId}</dd></div>
-            <div><dt>{confirmed ? "납부한 금액" : "요청 금액"}</dt><dd>{won(receipt.amountWon)}</dd></div>
-            {confirmed && (
-              <>
-                <div><dt>원금</dt><dd>{won(receipt.principalWon)}</dd></div>
-                <div><dt>이자</dt><dd>{won(receipt.interestWon)}</dd></div>
-                <div><dt>납부 시각</dt><dd>{loanDateTime(receipt.occurredAt)}</dd></div>
-              </>
-            )}
-          </CommandRows>
+          <ReceiptCard aria-label="납부 정보" $confirmed={confirmed}>
+            <MoneyTotal>
+              {confirmed && <LuCheck aria-hidden="true" />}
+              <span>{confirmed ? "납부한 금액" : "요청 금액"}</span><strong>{won(receipt.amountWon)}</strong>
+            </MoneyTotal>
+            <MoneyFacts>
+              <div><dt>납부 회차</dt><dd>{receipt.installmentId}회차</dd></div>
+              {confirmed && (
+                <>
+                  <div><dt>원금</dt><dd>{won(receipt.principalWon)}</dd></div>
+                  <div><dt>이자</dt><dd>{won(receipt.interestWon)}</dd></div>
+                  <div><dt>납부 시각</dt><dd>{loanDateTime(receipt.occurredAt)}</dd></div>
+                </>
+              )}
+            </MoneyFacts>
+          </ReceiptCard>
           {receipt.status === "PENDING" && (
             <>
               <p role="status">상환금 반영을 확인하고 있어요.</p>
@@ -85,12 +93,26 @@ export default function RepaymentReceipt() {
           {declined && (
             <>
               <CommandIssue role="status">잔액이 부족해 상환금이 반영되지 않았어요.</CommandIssue>
-              <CommandLink to={backTo}>금액을 다시 선택</CommandLink>
+              <MoneyLink to={backTo}>금액을 다시 선택<LuChevronRight aria-hidden="true" /></MoneyLink>
             </>
           )}
-          {confirmed && <CommandLink to={backTo}>상환 일정 확인</CommandLink>}
+          {confirmed && <MoneyLink to={backTo}><LuCalendarDays aria-hidden="true" />상환 일정 확인</MoneyLink>}
         </>
       )}
     </CommandPanel>
   );
 }
+
+const ReceiptCard = styled(MoneyCard)`
+  background: ${({ $confirmed }) => $confirmed ? "linear-gradient(110deg, #edf9f5, #eaf5ff)" : "#fcfeff"};
+  svg {
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    padding: 9px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: #d9f3e8;
+    color: #235e4c;
+  }
+`;

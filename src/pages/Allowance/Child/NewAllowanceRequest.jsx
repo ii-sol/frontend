@@ -4,7 +4,8 @@ import { useSelector } from "react-redux";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { LuCheck } from "react-icons/lu";
 import styled from "styled-components";
-import { CommandButton, CommandIssue, CommandLink, CommandPanel, CommandRows, CommandSkeleton } from "../../../components/common/CommandPanel";
+import { CommandButton, CommandIssue, CommandLink, CommandPanel, CommandSkeleton } from "../../../components/common/CommandPanel";
+import { MoneyCard, MoneyFacts, MoneyTotal } from "../../../components/common/MoneyCard";
 import { baseInstance } from "../../../services/api";
 import { commandError, isUnconfirmed, requestKey, unwrapResponse, won } from "../../../services/command";
 import { useOwnedRead } from "../../../services/useOwnedRead";
@@ -40,7 +41,7 @@ export default function NewAllowanceRequest() {
   }
 
   return (
-    <CommandPanel backTo={activityPath} title="용돈 요청하기">
+    <CommandPanel backTo={activityPath} backLabel="용돈으로" title="용돈 요청하기">
       {!current ? <CommandSkeleton label="연결된 보호자 조회 중" /> : current.error ? (
         <RequestCard>
           <CommandIssue role="alert">{current.error}</CommandIssue>
@@ -125,18 +126,18 @@ export function ReviewAllowanceRequest() {
   }
 
   return (
-    <CommandPanel backTo={unconfirmed ? undefined : createPath} backState={{ draft }} pending={pending} title="용돈 요청 검토">
-      <RequestCard>
-        <CommandRows>
+    <CommandPanel backTo={unconfirmed ? undefined : createPath} backLabel="요청 내용 수정" backState={{ draft }} pending={pending} title="용돈 요청 검토">
+      <MoneyCard aria-label="보낼 요청">
+        <MoneyTotal><span>요청 금액</span><strong>{won(draft.amountWon)}</strong></MoneyTotal>
+        <MoneyFacts>
           <div><dt>받는 보호자</dt><dd>{draft.parentName}</dd></div>
-          <div><dt>요청 금액</dt><ReviewAmount>{won(draft.amountWon)}</ReviewAmount></div>
-          <div><dt>요청 이유</dt><dd>{draft.message}</dd></div>
-        </CommandRows>
+        </MoneyFacts>
+        <ReviewMessage><h2>요청 이유</h2><p>{draft.message}</p></ReviewMessage>
         {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
         <CommandButton type="button" disabled={pending} onClick={submit}>
           {pending ? "요청 보내는 중…" : unconfirmed ? "같은 요청 다시 확인" : "용돈 요청 보내기"}
         </CommandButton>
-      </RequestCard>
+      </MoneyCard>
     </CommandPanel>
   );
 }
@@ -236,7 +237,10 @@ const AmountField = styled.div`
   }
 `;
 
-const ReviewAmount = styled.dd`
-  color: #1b5fc4;
-  font-variant-numeric: tabular-nums;
+const ReviewMessage = styled.div`
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #edf6ff;
+  h2 { color: #345b80; font-size: .875rem; }
+  p { white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
