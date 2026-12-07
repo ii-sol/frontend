@@ -3,9 +3,10 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import {
   AcademicCapIcon, ArrowRightIcon, BellIcon, CalendarDaysIcon, ChartBarIcon, ChevronDownIcon,
-  ClipboardDocumentListIcon, CurrencyDollarIcon, UserCircleIcon, WalletIcon,
+  ClipboardDocumentListIcon, CurrencyDollarIcon, PaperAirplaneIcon, UserCircleIcon, WalletIcon,
 } from "@heroicons/react/24/outline";
 import happySol from "../../assets/img/common/happySol.svg";
+import smartMoli from "../../assets/img/common/smartMoli.svg";
 import isLogin from "../../utils/isLogin";
 import { won } from "../../services/command";
 import { useOwnedRead } from "../../services/useOwnedRead";
@@ -41,18 +42,23 @@ export default function Home() {
         </header>
         {loggedIn ? (
           <>
-            <div className="child-home-intro">
-              <h1 id="child-home-title">{user?.name ? user.name + "님의 돈 관리" : "나의 돈 관리"}</h1>
-              <p>오늘 쓸 돈을 확인하고 다음에 모을 돈을 계획해요.</p>
-            </div>
-            <div className="child-home-dashboard">
+            <div className="child-home-hero">
+              <div className="child-home-intro">
+                <div>
+                  <h1 id="child-home-title">{user?.name ? <><span>{user.name}님의</span> 돈 관리</> : "나의 돈 관리"}</h1>
+                  <p>오늘 쓸 돈과 모아 둘 돈을 살펴봐요.</p>
+                </div>
+                <img src={happySol} alt="" width="225" height="189" />
+              </div>
               <AllowanceBalance />
+            </div>
+            <div className="child-home-day">
+              <FeatureGroup title="나의 활동" items={activities} />
               <GoalPreview />
             </div>
           </>
         ) : <GuestIntro />}
-        {loggedIn && <FeatureGroup title="활동" items={activities} />}
-        <FeatureGroup title="연습" items={exercises} exercise />
+        <FeatureGroup title="금융 연습" items={exercises} exercise />
         {loggedIn && <AccountRules />}
       </div>
     </main>
@@ -66,10 +72,9 @@ function AllowanceBalance() {
   const validBalance = (typeof balance === "number" && Number.isSafeInteger(balance)) || /^-?\d+$/.test(balance);
   return (
     <section className="child-balance-card" aria-labelledby="child-balance-title">
-      <div className="child-card-heading">
-        <h2 id="child-balance-title">용돈 계좌</h2>
-        <WalletIcon aria-hidden="true" />
-      </div>
+      <h2 id="child-balance-title" className="child-card-heading">
+        <WalletIcon aria-hidden="true" /> 용돈 계좌
+      </h2>
       <p className="child-balance-meta">지금 쓸 수 있는 돈</p>
       {validBalance && <p className="child-balance-value">{won(balance)}</p>}
       {!resource.current && (
@@ -85,12 +90,12 @@ function AllowanceBalance() {
       )}
       {account?.accountNum && (
         <details className="child-account-number">
-          <summary>계좌번호 보기</summary>
+          <summary>계좌번호 보기 <ChevronDownIcon aria-hidden="true" /></summary>
           <p>{account.accountNum}</p>
         </details>
       )}
       <nav className="child-home-actions" aria-label="용돈 계좌 메뉴">
-        <Link className="child-home-action child-balance-action" to="/account/select">돈 보내기</Link>
+        <Link className="child-home-action child-balance-action" to="/account/select"><PaperAirplaneIcon aria-hidden="true" />돈 보내기</Link>
         <Link className="child-home-action" to="/account/history"><ClipboardDocumentListIcon aria-hidden="true" />계좌 입출금 내역</Link>
       </nav>
     </section>
@@ -104,7 +109,7 @@ function GoalPreview() {
     <section className="child-goal-card" aria-labelledby="child-goal-title">
       <div className="child-card-heading">
         <h2 id="child-goal-title">나의 저축 계획</h2>
-        <span className="child-card-type">직접 기록</span>
+        <img src={smartMoli} alt="" width="65" height="49" loading="lazy" />
       </div>
       {!resource.current && (
         <div className="isol-skeleton" role="status" aria-label="저축 목표 확인 중" aria-busy="true">
@@ -138,7 +143,7 @@ function GuestIntro() {
           <Link to="/signup" className="child-home-action">회원가입</Link>
         </div>
       </div>
-      <img src={happySol} alt="" width="165" height="165" />
+      <img src={happySol} alt="" width="225" height="189" />
     </section>
   );
 }

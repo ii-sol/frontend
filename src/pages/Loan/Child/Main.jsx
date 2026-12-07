@@ -1,20 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { LuArrowLeftRight, LuChevronRight, LuPlus } from "react-icons/lu";
+import { LuChevronRight, LuPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import LoanCard from "../../../components/Loan/LoanCard";
 import RequestCard from "../../../components/Loan/RequestCard.jsx";
 import Header from "../../../components/common/Header.jsx";
 import { styled } from "styled-components";
 import { baseInstance } from "../../../services/api.jsx";
-import { useSelector } from "react-redux";
 
 const Main = () => {
   const navigate = useNavigate();
-  const [isSelected, setIsSelected] = useState(false);
   const [loans, setLoans] = useState([]);
   const [grad, setGrad] = useState(null);
   const [baseRate, setBaseRate] = useState(null);
-  const userName = useSelector((state) => state.user.userInfo.name);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -50,15 +47,11 @@ const Main = () => {
 
   return (
     <Page>
-      <Header title="빌리기" onLeftClick={() => navigate("/")} right="신뢰도"
-        onRightClick={() => navigate("/loan/credit")} />
+      <Header title="빌리기" onLeftClick={() => navigate("/")} />
 
-      <CreditCard type="button" onClick={() => setIsSelected((value) => !value)}>
-        <span>
-          <small>{isSelected ? `${userName}님의 예상 신청 금리` : `${userName}님의 신뢰도`}</small>
-          <strong>{isSelected ? (baseRate === null ? "확인 중" : `${baseRate}%`) : (grad ?? "확인 중")}</strong>
-        </span>
-        <span><LuArrowLeftRight aria-hidden="true" /> {isSelected ? "신뢰도 보기" : "예상 금리 보기"}</span>
+      <CreditCard aria-label="대출 조건">
+        <div><dt>신뢰도</dt><dd>{grad ?? "—"}</dd></div>
+        <div><dt>예상 신청 금리</dt><dd>{baseRate === null ? "—" : `연 ${baseRate}%`}</dd></div>
       </CreditCard>
 
       <Actions>
@@ -102,23 +95,20 @@ const Page = styled.main`
   h2 { margin-bottom: 8px; font-size: 17px; font-weight: 720; }
 `;
 
-const CreditCard = styled.button`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  gap: 12px 8px;
-  padding: clamp(14px, 3vw, 24px);
-  border-radius: 16px;
-  background: #193d73;
-  color: #fff;
-  line-height: 1.35;
+const CreditCard = styled.dl`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: clamp(12px, 3vw, 17px);
+  border: 1px solid #d9eafa;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #e8f6ff, #f1edff);
+  color: #244e81;
 
-  &:hover { background: #214a87; }
-  small { font-size: 14px; color: #d9e9ff; overflow-wrap: anywhere; }
-  strong { display: block; font-size: 28px; font-weight: 750; }
-  span:last-child { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  > div { padding: 10px; border-radius: 12px; background: #ffffff9c; }
+  dt { font-size: 13px; color: #425f8c; }
+  dd { margin: 4px 0 0; font-size: clamp(16px, 4.5vw, 23px); font-weight: 740; }
 `;
 
 const Actions = styled.div`
