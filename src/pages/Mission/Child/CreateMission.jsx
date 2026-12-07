@@ -13,11 +13,13 @@ import { missionList } from "~/assets/data/missionList.jsx";
 import MissionMainImg from "~/assets/img/Mission/missionMain.svg";
 
 import Header from "~/components/common/Header";
+import ConfirmAction from "~/components/common/ConfirmAction";
 import MissionDeadline from "../../../components/Mission/MissionDeadline.jsx";
 
 const CreateMission = () => {
   const [selectedOption, setSelectedOption] = useState(missionOptions[0]);
   const navigate = useNavigate();
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const requestData = useSelector((state) => state.mission);
   const [openMissionList, setOpenMissionList] = useState(false);
@@ -28,10 +30,12 @@ const CreateMission = () => {
   };
 
   const handleRightClick = () => {
-    if (window.confirm("정말 취소하시겠습니까?")) {
-      dispatch(setInitialState());
-      navigate("/mission");
-    }
+    setConfirmCancel(true);
+  };
+
+  const discardDraft = () => {
+    dispatch(setInitialState());
+    navigate("/mission");
   };
 
   const handleInputChange = (content) => {
@@ -98,6 +102,9 @@ const CreateMission = () => {
         </div>
       </BottomSheet>
 
+      <ConfirmAction open={confirmCancel} title="미션 작성을 취소할까요?"
+        description="입력한 내용은 사라져요." cancelLabel="계속 작성" confirmLabel="작성 취소"
+        onCancel={() => setConfirmCancel(false)} onConfirm={discardDraft} />
     </S.Container>
   );
 };

@@ -9,12 +9,14 @@ import tw from "twin.macro";
 import * as S from "../../../styles/GlobalStyles";
 
 import Header from "~/components/common/Header";
+import ConfirmAction from "~/components/common/ConfirmAction";
 import KeypadInput from "../../../components/Mission/KeypadInput";
 
 const CreateMissionPrice = () => {
   const [displayedNumber, setDisplayedNumber] = useState("0");
 
   const navigate = useNavigate();
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const requestData = useSelector((state) => state.mission);
   const dispatch = useDispatch();
@@ -24,22 +26,22 @@ const CreateMissionPrice = () => {
   };
 
   const handleRightClick = () => {
-    if (window.confirm("정말 취소하시겠습니까?")) {
-      dispatch(setInitialState());
-      navigate("/mission");
-    }
+    setConfirmCancel(true);
+  };
+
+  const discardDraft = () => {
+    dispatch(setInitialState());
+    navigate("/mission");
   };
 
   const handleNext = () => {
-    if (isDisplayedNumberZero()) {
-      alert("금액을 입력해주세요!");
-    } else {
-      dispatch(setPrice(parseInt(displayedNumber)));
-      navigate("/mission/member");
-    }
+    if (!canContinue) return;
+    dispatch(setPrice(amount));
+    navigate("/mission/member");
   };
 
-  const isDisplayedNumberZero = () => displayedNumber === "0";
+  const amount = Number(displayedNumber);
+  const canContinue = Number.isSafeInteger(amount) && amount > 0;
 
   return (
     <S.Container>
@@ -61,9 +63,12 @@ const CreateMissionPrice = () => {
         </S.StepWrapper>
 
         <S.ButtonWrapper>
-          <S.BottomBtn onClick={handleNext}>다음</S.BottomBtn>
+          <S.BottomBtn type="button" onClick={handleNext} disabled={!canContinue}>다음</S.BottomBtn>
         </S.ButtonWrapper>
       </S.FormWrapper>
+      <ConfirmAction open={confirmCancel} title="미션 작성을 취소할까요?"
+        description="입력한 내용은 사라져요." cancelLabel="계속 작성" confirmLabel="작성 취소"
+        onCancel={() => setConfirmCancel(false)} onConfirm={discardDraft} />
     </S.Container>
   );
 };

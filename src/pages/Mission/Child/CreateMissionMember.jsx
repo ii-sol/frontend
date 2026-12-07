@@ -12,6 +12,7 @@ import { normalizeNumber } from "../../../utils/normalizeNumber";
 import * as S from "../../../styles/GlobalStyles";
 
 import Header from "~/components/common/Header";
+import ConfirmAction from "~/components/common/ConfirmAction";
 import CharacterImage from "~/assets/img/common/character/character_sol.svg";
 import availableProfiles from "../../../assets/data/profileImages";
 
@@ -22,6 +23,7 @@ function memberId(value) {
 
 const CreateMissionMember = () => {
   const navigate = useNavigate();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const dispatch = useDispatch();
   const requestData = useSelector((state) => state.mission);
   const childSn = memberId(useSelector((state) => state.user.userInfo?.sn));
@@ -62,10 +64,12 @@ const CreateMissionMember = () => {
   };
 
   const cancel = () => {
-    if (!submission.current && window.confirm("정말 취소하시겠습니까?")) {
-      dispatch(setInitialState());
-      navigate("/mission");
-    }
+    if (!submission.current) setConfirmCancel(true);
+  };
+
+  const discardDraft = () => {
+    dispatch(setInitialState());
+    navigate("/mission");
   };
 
   const handleNext = async () => {
@@ -151,6 +155,9 @@ const CreateMissionMember = () => {
           {submitting ? "요청하는 중…" : "요청하기"}
         </RequestButton>
       </RequestSection>
+      <ConfirmAction open={confirmCancel} title="미션 작성을 취소할까요?"
+        description="입력한 내용은 사라져요." cancelLabel="계속 작성" confirmLabel="작성 취소"
+        onCancel={() => setConfirmCancel(false)} onConfirm={discardDraft} />
     </S.Container>
   );
 };

@@ -15,9 +15,10 @@ const KeypadInput = ({ displayedNumber, setDisplayedNumber, initialPrice }) => {
   }, [initialPrice, setDisplayedNumber]);
 
   const handleNumberClick = (number) => {
-    if (displayedNumber.length < 7) {
-      setDisplayedNumber((prevNumber) => prevNumber + number);
-    }
+    setDisplayedNumber((previous) => {
+      const next = (previous + number).replace(/^0+(?=\d)/, "");
+      return next.length <= 7 ? next : previous;
+    });
   };
 
   const handleBackspace = () => {

@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { LuCheck, LuPlus } from "react-icons/lu";
 import { useDispatch, useSelector } from "react-redux";
 import Header from "~/components/common/Header";
+import ConfirmAction from "~/components/common/ConfirmAction";
 import LogoutButton from "~/components/Auth/LogoutButton";
 import { CommandIssue } from "../../components/common/CommandPanel";
 import Profile from "../../components/MyPage/Profile";
@@ -25,6 +26,7 @@ export default function MyPage() {
   const [editingFamily, setEditingFamily] = useState(false);
   const [selected, setSelected] = useState(null);
   const [pending, setPending] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [familyIssue, setFamilyIssue] = useState("");
   const [familyNotice, setFamilyNotice] = useState("");
   const current = profile?.sn === sn && profile?.revision === profileRevision ? profile : null;
@@ -49,7 +51,6 @@ export default function MyPage() {
 
   async function unlink() {
     if (pending || !family.some((member) => member.sn === selected)) return;
-    if (!window.confirm("선택한 보호자와의 연결을 해제할까요?")) return;
     setPending(true);
     setFamilyIssue("");
     try {
@@ -57,6 +58,7 @@ export default function MyPage() {
       dispatch(removeFamilyMember({ owner: sn, member: selected }));
       setSelected(null);
       setEditingFamily(false);
+      setConfirmUnlink(false);
       setFamilyNotice("보호자 연결을 해제했어요.");
     } catch {
       setFamilyIssue("연결을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -111,11 +113,15 @@ export default function MyPage() {
             })}
           </FamilyList>
         ) : <p>연결된 보호자가 없어요.</p>}
-        {familyIssue && <CommandIssue role="alert">{familyIssue}</CommandIssue>}
+        {familyIssue && !confirmUnlink && <CommandIssue role="alert">{familyIssue}</CommandIssue>}
         {familyNotice && <p role="status">{familyNotice}</p>}
         {editingFamily
-          ? <Action type="button" disabled={selected === null || pending} onClick={unlink}>{pending ? "해제 중…" : "연결 해제"}</Action>
+          ? <Action type="button" disabled={selected === null || pending} onClick={() => { setFamilyIssue(""); setConfirmUnlink(true); }}>{pending ? "해제 중…" : "연결 해제"}</Action>
           : <Action type="button" onClick={() => navigate("/mypage/member")}><LuPlus aria-hidden="true" /> 보호자 추가</Action>}
+        <ConfirmAction open={confirmUnlink} title="보호자 연결을 해제할까요?"
+          description="연결을 해제하면 이 보호자에게 미션이나 용돈을 요청할 수 없어요."
+          confirmLabel="연결 해제 확정" busy={pending} error={familyIssue}
+          onCancel={() => setConfirmUnlink(false)} onConfirm={unlink} />
       </Panel>
     </Page>
   );
