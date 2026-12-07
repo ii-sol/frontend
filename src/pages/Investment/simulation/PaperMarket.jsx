@@ -136,22 +136,29 @@ function InstrumentView({ instrument, account, family, onAccountChanged, detailS
   }
 
   return (
-    <div className="paper-market-detail" aria-label={`${instrument.name} 종목 상세`}>
+    <div className={`paper-market-detail${account ? " paper-market-detail-with-order" : ""}`} aria-label={`${instrument.name} 종목 상세`}>
       <section ref={detailSection} className="paper-panel paper-detail-panel" aria-labelledby="paper-instrument-title" tabIndex={-1}>
         <div className="paper-detail-header">
           <StockMark instrument={instrument} />
           <div><h2 id="paper-instrument-title">{instrument.name}</h2><p className="paper-muted">{instrument.symbol} · {instrument.venue} · {instrument.currency}</p></div>
         </div>
-        <div className="paper-quote">
-          {quote.data && (
-            <div>
-              <strong>{money(quote.data.price, instrument.currency)}</strong>
-              <span>{sourceLabel(quote.data.source)} · {quote.data.delayed ? "지연 시세 · " : ""}{localTime(quote.data.receivedAt)}</span>
+        <div className="paper-quote-area">
+          {quote.data ? (
+            <div className="paper-quote">
+              <div>
+                <strong>{money(quote.data.price, instrument.currency)}</strong>
+                <span>{sourceLabel(quote.data.source)} · {quote.data.delayed ? "지연 시세 · " : ""}{localTime(quote.data.receivedAt)}</span>
+              </div>
+              <button type="button" className="paper-quiet" onClick={refreshPrices}>시세 새로고침</button>
             </div>
+          ) : (
+            <ResourceState request={quote} pendingText="현재가를 불러오는 중이에요." onRetry={refreshPrices} loadingVariant="quote" />
           )}
-          {!quote.pending && <button type="button" className="paper-quiet" onClick={refreshPrices}>시세 새로고침</button>}
         </div>
-        <ResourceState request={quote} pendingText="현재가를 불러오는 중이에요." loadingVariant="quote" />
+        <a className="paper-quiet paper-market-chart-jump" href="#paper-market-prices">차트·호가 보기</a>
+      </section>
+      {account && <PaperOrderForm instrument={instrument} balances={account.balances} family={family} onAccountChanged={onAccountChanged} />}
+      <section id="paper-market-prices" className="paper-panel paper-market-prices" aria-label="차트와 호가">
         <div className="paper-controls">
           <Filter label="상세 보기" value={detail} options={{ chart: "차트", book: "호가" }} onChange={setDetail} includeAll={false} />
           {detail === "chart" && (
@@ -176,7 +183,6 @@ function InstrumentView({ instrument, account, family, onAccountChanged, detailS
           <OrderBook request={book} currency={instrument.currency} onRetry={refreshPrices} />
         )}
       </section>
-      {account && <PaperOrderForm instrument={instrument} balances={account.balances} family={family} onAccountChanged={onAccountChanged} />}
       {!account && <Link className="paper-quiet" to="/invest?view=account">모의계좌 상태 확인</Link>}
     </div>
   );

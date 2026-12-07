@@ -106,6 +106,7 @@ export default function MoneyCalendar() {
   const page = detailPage?.identity === identity && detailPage?.filter === filter ? detailPage.index : 0;
   const activeEditor = editor?.identity === identity ? editor : null;
   const activeRemove = remove?.identity === identity ? remove : null;
+  const canOpenEditor = !activeEditor && !activeRemove && !removing;
   const monthly = useCalendarQuery(owner, calendarPath, { month }, revision);
   const detail = useCalendarQuery(owner, calendarPath + "/items", { date, page, size: 20 }, revision);
   const byDate = daysWithActivity(monthly?.value?.days, filter);
@@ -189,8 +190,8 @@ export default function MoneyCalendar() {
         <Link to="/" className="isol-back-link money-calendar-home"><LuArrowLeft aria-hidden="true" />홈으로</Link>
         <header className="money-calendar-heading">
           <h1>돈 캘린더</h1>
-          <button className="money-calendar-button money-calendar-primary" type="button" disabled={removing}
-            onClick={() => openEditor(null)}>지출 기록</button>
+          {canOpenEditor && <button className="money-calendar-button money-calendar-primary" type="button"
+            onClick={() => openEditor(null)}>지출 기록</button>}
         </header>
         <MonthSummary monthly={monthly?.value} />
         <div className="money-calendar-layout">
@@ -229,7 +230,7 @@ export default function MoneyCalendar() {
           <section className="money-calendar-panel money-calendar-detail" aria-labelledby="money-calendar-detail-title">
             <div className="money-calendar-detail-header">
               <h2 id="money-calendar-detail-title" ref={detailHeading} tabIndex={-1}>{dayLabel(date)}</h2>
-              {!activeEditor && !activeRemove && <button type="button" className="money-calendar-button" disabled={date > today || removing}
+              {canOpenEditor && <button type="button" className="money-calendar-button" disabled={date > today}
                 onClick={() => openEditor(null)}>지출 추가</button>}
             </div>
             {activeEditor && (
@@ -251,7 +252,7 @@ export default function MoneyCalendar() {
             <QueryIssue value={detail} onRetry={refresh} />
             {detail?.value && (
               <DayRecords data={detail.value} filter={filter} page={page} onPage={(index) => setDetailPage({ identity, filter, index })}
-                allowEdit={!activeEditor && !activeRemove && !removing}
+                allowEdit={canOpenEditor}
                 onEdit={openEditor} onRemove={(item) => setRemove({ identity, item })} />
             )}
           </section>

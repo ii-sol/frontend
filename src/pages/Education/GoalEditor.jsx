@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import CalendarField from "../../components/common/CalendarField";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { baseInstance } from "../../services/api";
 import { commandError, requestKey, unwrapResponse } from "../../services/command";
@@ -101,8 +102,10 @@ function GoalForm({ initial, goal, owner, refresh }) {
       <label htmlFor="goal-weekly">매주 모을 돈 (원)</label>
       <input id="goal-weekly" inputMode="numeric" maxLength={14} value={formatMoneyInput(draft.weeklyWon)}
         onChange={(event) => update("weeklyWon", readEducationAmount(event.target))} disabled={pending || conflict} />
-      <label htmlFor="goal-date">원하는 목표일 (선택)</label>
-      <input id="goal-date" type="date" value={draft.targetDate} onChange={(event) => update("targetDate", event.target.value)} disabled={pending || conflict} />
+      <CalendarField label="원하는 목표일 (선택)" title="목표일 선택" placeholder="목표일 정하기"
+        min="1000-01-01" max="9999-12-31" value={draft.targetDate}
+        emptyOption={{ value: "", label: "목표일을 정하지 않기" }}
+        onChange={(value) => update("targetDate", value)} disabled={pending || conflict} />
       <label className="education-check">
         <input type="checkbox" checked={draft.shared} onChange={(event) => update("shared", event.target.checked)} disabled={pending || conflict} />
         보호자와 목표 공유

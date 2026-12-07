@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import tw from "twin.macro";
 import { styled } from "styled-components";
 import { useDispatch, useSelector } from "react-redux";
-import EmptyImage from "~/assets/img/common/empty.svg";
+import EmptyState from "~/components/common/EmptyState";
 import SuggestHistoryListItem from "./SuggestHistoryListItem";
 import { fetchProposal } from "../../services/invest";
 import { groupDataByDatetwo } from "../../utils/groupDataByDatetwo";
@@ -61,10 +61,7 @@ const SuggestHistoryList = () => {
   return (
     <Container>
       {sortedGroupedData.length === 0 ? (
-        <EmptyState>
-          <Img src={EmptyImage} alt="No data" />
-          <EmptyText>제안 내역이 없어요</EmptyText>
-        </EmptyState>
+        <EmptyState>제안 내역이 없어요</EmptyState>
       ) : (
         sortedGroupedData.map((date, index) => (
           <DateGroup key={index}>
@@ -83,19 +80,6 @@ const SuggestHistoryList = () => {
 export default SuggestHistoryList;
 
 const Container = styled.div``;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
-`;
 
 const DateGroup = styled.div`
   ${tw`mb-9`}

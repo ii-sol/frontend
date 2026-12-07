@@ -7,7 +7,7 @@ import { fetchHistory } from "../../services/allowance";
 
 import HistoryListItem from "~/components/Allowance/HistoryListItem";
 
-import EmptyImage from "~/assets/img/common/empty.svg";
+import EmptyState from "~/components/common/EmptyState";
 import { groupDataByDate } from "../../utils/groupDataByDate";
 
 const ChildHistoryListItem = () => {
@@ -41,10 +41,7 @@ const ChildHistoryListItem = () => {
     <Container>
       <List>
         {sortedGroupedData.length === 0 ? (
-          <EmptyState>
-            <Img src={EmptyImage} alt="No data" />
-            <EmptyText>용돈 내역이 없어요</EmptyText>
-          </EmptyState>
+          <EmptyState>용돈 내역이 없어요</EmptyState>
         ) : (
           sortedGroupedData.map((date, index) => (
             <DateGroup key={index}>
@@ -83,17 +80,4 @@ const DateArea = styled.div`
 
 const Hr = styled.hr`
   ${tw`mb-2`}
-`;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
 `;

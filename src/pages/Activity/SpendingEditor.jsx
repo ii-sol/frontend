@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import CalendarField from "../../components/common/CalendarField";
 import { baseInstance } from "../../services/api";
 import { commandError, isUnconfirmed, requestKey, unwrapResponse } from "../../services/command";
 import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
@@ -50,9 +51,8 @@ export default function SpendingEditor({ date, today, item, onClose, onSaved }) 
   return (
     <form className="money-calendar-form" onSubmit={save}>
       <h3>{item ? "지출 기록 수정" : "지출 기록 추가"}</h3>
-      <label htmlFor="money-record-date">지출 날짜</label>
-      <input id="money-record-date" type="date" max={today} value={recordDate}
-        onChange={(event) => setRecordDate(event.target.value)} disabled={pending || unconfirmed} />
+      <CalendarField label="지출 날짜" title="지출 날짜 선택" max={today} value={recordDate}
+        onChange={setRecordDate} disabled={pending || unconfirmed} />
       <label htmlFor="money-record-amount">지출 금액 (원)</label>
       <input id="money-record-amount" inputMode="numeric" value={formatMoneyInput(amount)}
         onChange={(event) => setAmount(readMoneyInput(event.target, 10))} disabled={pending || unconfirmed} />

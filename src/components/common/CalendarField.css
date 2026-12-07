@@ -1,28 +1,28 @@
-.mission-deadline {
+.calendar-field {
   width: 100%;
   color: #18365d;
 }
 
-.mission-deadline :where(button) {
+.calendar-field :where(button) {
   font: inherit;
 }
 
-.mission-deadline button:focus-visible,
-.mission-deadline .react-datepicker__day:focus-visible {
+.calendar-field button:focus-visible,
+.calendar-field .react-datepicker__day:focus-visible {
   outline: 2px solid #245bac;
   outline-offset: 2px;
 }
 
-.mission-deadline-trigger,
-.mission-deadline-heading,
-.mission-deadline-none,
-.mission-deadline-footer {
+.calendar-field-trigger,
+.calendar-field-heading,
+.calendar-field-none,
+.calendar-field-footer {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.mission-deadline-trigger {
+.calendar-field-trigger {
   box-sizing: border-box;
   width: 100%;
   min-height: 62px;
@@ -35,12 +35,14 @@
   cursor: pointer;
 }
 
-.mission-deadline-trigger:hover {
+.calendar-field-trigger:not(:disabled):hover {
   border-color: #8fb0dc;
   background: #eff5ff;
 }
 
-.mission-deadline-icon {
+.calendar-field-trigger:disabled { opacity: .6; cursor: not-allowed; }
+
+.calendar-field-icon {
   display: grid;
   flex: 0 0 36px;
   width: 36px;
@@ -52,24 +54,24 @@
   font-size: 18px;
 }
 
-.mission-deadline-trigger-text {
+.calendar-field-trigger-text {
   display: grid;
   flex: 1;
   gap: 2px;
   min-width: 0;
 }
 
-.mission-deadline-trigger-text > span {
+.calendar-field-trigger-text > span {
   color: #526985;
   font-size: 12px;
 }
 
-.mission-deadline-trigger-text > strong {
+.calendar-field-trigger-text > strong {
   font-size: 15px;
   line-height: 1.35;
 }
 
-.mission-deadline-dialog {
+.calendar-field-dialog {
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -88,20 +90,20 @@
   box-shadow: 0 24px 80px #14284340;
 }
 
-.mission-deadline-dialog::backdrop {
+.calendar-field-dialog::backdrop {
   background: #16294488;
 }
 
-.mission-deadline-panel {
+.calendar-field-panel {
   box-sizing: border-box;
   padding: clamp(12px, 4vw, 20px);
 }
 
-.mission-deadline-heading {
+.calendar-field-heading {
   margin-bottom: 14px;
 }
 
-.mission-deadline-heading h2 {
+.calendar-field-heading h2 {
   flex: 1;
   margin: 0;
   font-size: 20px;
@@ -109,7 +111,7 @@
   line-height: 1.3;
 }
 
-.mission-deadline-close {
+.calendar-field-close {
   display: grid;
   flex: 0 0 44px;
   width: 44px;
@@ -122,12 +124,12 @@
   cursor: pointer;
 }
 
-.mission-deadline-calendar :is(.react-datepicker, .react-datepicker__month-container) {
+.calendar-field-calendar :is(.react-datepicker, .react-datepicker__month-container) {
   float: none;
   width: 100%;
 }
 
-.mission-deadline-calendar .react-datepicker {
+.calendar-field-calendar .react-datepicker {
   padding: 3px 8px 8px;
   border: 1px solid #e3ebf7;
   border-radius: 15px;
@@ -135,89 +137,116 @@
   font: inherit;
 }
 
-.mission-deadline-calendar .react-datepicker__header {
+.calendar-field-calendar .react-datepicker__header {
   padding-top: 8px;
   border: 0;
   background: transparent;
 }
 
-.mission-deadline-calendar .react-datepicker__current-month {
+.calendar-field-calendar .react-datepicker__current-month {
   margin: 2px 0 10px;
   color: #18365d;
   font-size: 15px;
   line-height: 28px;
 }
 
-.mission-deadline-calendar .react-datepicker__navigation {
+.calendar-field-calendar .react-datepicker__navigation {
   top: 2px;
   width: 44px;
   height: 44px;
   border-radius: 10px;
 }
 
-.mission-deadline-calendar .react-datepicker__navigation-icon::before {
+.calendar-field-calendar .react-datepicker__navigation-icon::before {
   border-color: #245bac;
 }
 
-.mission-deadline-calendar :is(.react-datepicker__navigation:disabled, .react-datepicker__navigation--previous--disabled) {
+.calendar-field-calendar :is(.react-datepicker__navigation:disabled, .react-datepicker__navigation--previous--disabled) {
   opacity: .4;
 }
 
-.mission-deadline-calendar .react-datepicker__month {
+.calendar-field-calendar .react-datepicker__month {
   margin: 0;
 }
 
-.mission-deadline-calendar :is(.react-datepicker__day-names, .react-datepicker__week) {
+.calendar-field-manual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, .9fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 5px 9px 5px 12px;
+  border: 1px solid #d5e2f3;
+  border-radius: 12px;
+  background: #f5f9ff;
+  font-size: .875rem;
+  color: #36577e;
+}
+
+.calendar-field .calendar-field-manual input {
+  min-width: 0;
+  min-height: 40px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #becee4;
+  border-radius: 8px;
+  background: #fff;
+  color: #18365d;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-field-calendar :is(.react-datepicker__day-names, .react-datepicker__week) {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   justify-items: stretch;
   margin: 0;
 }
 
-.mission-deadline-calendar :is(.react-datepicker__day-name, .react-datepicker__day) {
+.calendar-field-calendar :is(.react-datepicker__day-name, .react-datepicker__day) {
   width: auto;
   margin: 1px;
   font-size: 13px;
 }
 
-.mission-deadline-calendar .react-datepicker__day-name {
+.calendar-field-calendar .react-datepicker__day-name {
   color: #526985;
   line-height: 24px;
 }
 
-.mission-deadline-calendar .react-datepicker__day {
+.calendar-field-calendar .react-datepicker__day {
   min-height: 36px;
   border-radius: 9px;
   color: #18365d;
   line-height: 36px;
 }
 
-.mission-deadline-calendar .react-datepicker__day--outside-month,
-.mission-deadline-calendar .react-datepicker__day--disabled {
+.calendar-field-calendar .react-datepicker__day--outside-month,
+.calendar-field-calendar .react-datepicker__day--disabled {
   color: #7f8b9b;
 }
 
-.mission-deadline-calendar .react-datepicker__day--today {
+.calendar-field-calendar .react-datepicker__day--today {
   font-weight: 400;
 }
 
-.mission-deadline-calendar .mission-deadline-today {
+.calendar-field-calendar .calendar-field-today {
   box-shadow: inset 0 0 0 1px #86a6d2;
   font-weight: 700;
 }
 
-.mission-deadline-calendar .react-datepicker__day--keyboard-selected {
+.calendar-field-calendar .react-datepicker__day--keyboard-selected {
   background: #e7efff;
 }
 
-.mission-deadline-calendar .react-datepicker__day--selected,
-.mission-deadline-calendar .react-datepicker__day--selected:hover {
+.calendar-field-calendar .react-datepicker__day--selected,
+.calendar-field-calendar .react-datepicker__day--selected:hover {
   background: #245bac;
   color: #fff;
   font-weight: 700;
 }
 
-.mission-deadline-none {
+.calendar-field-none {
   width: 100%;
   min-height: 44px;
   margin-top: 12px;
@@ -230,13 +259,13 @@
   cursor: pointer;
 }
 
-.mission-deadline-none[aria-pressed="true"] {
+.calendar-field-none[aria-pressed="true"] {
   border-color: #91b5e6;
   background: #edf4ff;
   color: #204f94;
 }
 
-.mission-deadline-check {
+.calendar-field-check {
   display: grid;
   flex: 0 0 19px;
   height: 19px;
@@ -245,23 +274,23 @@
   border-radius: 5px;
 }
 
-.mission-deadline-none[aria-pressed="true"] .mission-deadline-check {
+.calendar-field-none[aria-pressed="true"] .calendar-field-check {
   border-color: #245bac;
   background: #245bac;
   color: #fff;
 }
 
-.mission-deadline-footer {
+.calendar-field-footer {
   justify-content: space-between;
   margin-top: 12px;
 }
 
-.mission-deadline-footer span {
+.calendar-field-footer span {
   font-size: 13px;
   line-height: 1.35;
 }
 
-.mission-deadline-confirm {
+.calendar-field-confirm {
   flex: 0 0 78px;
   min-height: 44px;
   padding: 0 12px;
@@ -273,21 +302,21 @@
   cursor: pointer;
 }
 
-.mission-deadline-confirm:disabled {
+.calendar-field-confirm:disabled {
   background: #e7eef9;
   color: #546c8e;
   cursor: default;
 }
 
 @media (max-width: 520px) {
-  .mission-deadline-dialog {
+  .calendar-field-dialog {
     inset: auto 0 0;
     width: 100%;
     margin: 0;
     border-radius: 22px 22px 0 0;
   }
 
-  .mission-deadline-panel {
+  .calendar-field-panel {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 }

@@ -1,90 +1,27 @@
-import React, { useEffect } from "react";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-import { useSelector, useDispatch } from "react-redux";
-import { fetchMissionHistory } from "../../services/mission";
-import { setHistoryData } from "../../store/reducers/Mission/mission";
-import { PuffLoader } from "react-spinners";
+import React from "react";
+import { useSelector } from "react-redux";
+import EmptyState from "~/components/common/EmptyState";
+import MissionHistoryEntries from "./MissionHistoryEntries";
+import { useOwnedRead } from "../../services/useOwnedRead";
 
-import MissionCard from "./MissionCard";
-
-import MissionImage from "~/assets/img/common/happySol.svg";
-import EmptyImage from "~/assets/img/common/empty.svg";
-
-const MissionHistoryListItem = () => {
-  const dispatch = useDispatch();
-  const data = useSelector((state) => state.mission.historyData);
-  const loading = useSelector((state) => state.mission.loading);
+export default function MissionHistoryListItem() {
   const { year, month, status } = useSelector((state) => state.history);
-
-  useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        const responseData = await fetchMissionHistory(year, month, status);
-        dispatch(setHistoryData(responseData));
-      } catch (error) {
-        console.error("Error fetching mission history:", error);
-      }
-    };
-
-    fetchHistory();
-  }, [dispatch, year, month, status]);
-
-  return (
-    <Container>
-      <List>
-        {loading ? (
-          <LoadingState>
-            <PuffLoader color="#4056c1" />
-          </LoadingState>
-        ) : (
-          <>
-            {data.length === 0 ? (
-              <EmptyState>
-                <Img src={EmptyImage} alt="No data" />
-                <EmptyText>미션 내역이 없어요</EmptyText>
-              </EmptyState>
-            ) : (
-              <S.CardContainer>
-                {data.map((item) => (
-                  <MissionCard
-                    key={item.id}
-                    status={item.status}
-                    mission={item.content}
-                    allowance={item.allowance}
-                  />
-                ))}
-              </S.CardContainer>
-            )}
-          </>
-        )}
-      </List>
-    </Container>
+  const params = new URLSearchParams({ year, month });
+  if (status === 1 || status === 2) params.set("status", String(status + 3));
+  const { current, refresh } = useOwnedRead("/missions/history?" + params, "미션 내역을 불러오지 못했어요.");
+  const data = current?.value;
+  const error = current?.error;
+  if (error) return (
+    <div role="alert">
+      <p>미션 내역을 불러오지 못했어요.</p>
+      <button type="button" className="isol-back-link" onClick={refresh}>다시 조회</button>
+    </div>
   );
-};
-
-export default MissionHistoryListItem;
-
-const Container = styled.div``;
-
-const List = styled.ul`
-  ${tw`list-none p-0`}
-`;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
-`;
-
-const LoadingState = styled.div`
-  ${tw`flex items-center justify-center h-full mt-20`}
-`;
+  if (!data) return (
+    <div className="isol-skeleton" role="status" aria-label="미션 내역을 확인 중이에요" aria-busy="true">
+      <div className="isol-skeleton-line" style={{ "--isol-line-height": "65px" }} />
+    </div>
+  );
+  if (!data.length) return <EmptyState>선택한 달에 해당하는 미션이 없어요.</EmptyState>;
+  return <MissionHistoryEntries rows={data} />;
+}

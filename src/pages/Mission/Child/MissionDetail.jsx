@@ -16,6 +16,7 @@ export default function MissionDetail() {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(false);
+  const [decision, setDecision] = useState(null);
   const [issue, setIssue] = useState("");
   const inFlight = useRef(false);
   const current = result?.id === id && result.revision === revision ? result : null;
@@ -37,7 +38,6 @@ export default function MissionDetail() {
 
   async function answer(choice) {
     if (inFlight.current || !(accepting || active)) return;
-    if (active && !window.confirm(choice ? "미션을 완료했나요?" : "미션을 그만할까요?")) return;
     inFlight.current = true;
     setPending(true);
     setIssue("");
@@ -80,18 +80,31 @@ export default function MissionDetail() {
           </Heading>
           <Facts>
             <div><dt>보호자</dt><dd>{parentName}</dd></div>
-            <div><dt>받을 용돈</dt><dd>{won(mission.price)}</dd></div>
+            <div><dt>약속한 보상</dt><dd>{won(mission.price)}</dd></div>
             <div><dt>완료일</dt><dd>{missionDateFromApi(mission.dueDate)}</dd></div>
           </Facts>
           {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
-          {(accepting || active) && (
+          {accepting && (
             <Actions>
-              <button type="button" disabled={pending} onClick={() => answer(false)}>{accepting ? "거절" : "그만하기"}</button>
+              <button type="button" disabled={pending} onClick={() => answer(false)}>거절</button>
               <button type="button" disabled={pending} onClick={() => answer(true)}>
-                {pending ? "처리 중…" : accepting ? "수락" : "완료하기"}
+                {pending ? "처리 중…" : "수락"}
               </button>
             </Actions>
           )}
+          {active && (decision === null ? <Actions>
+            <button type="button" onClick={() => setDecision(false)}>그만하기</button>
+            <button type="button" onClick={() => setDecision(true)}>완료하기</button>
+          </Actions> : <Review aria-labelledby="mission-action-heading">
+            <h3 id="mission-action-heading">{decision ? "미션을 완료했나요?" : "미션을 그만할까요?"}</h3>
+            {decision && <p>보호자에게 완료 확인 요청을 보내요.</p>}
+            <Actions>
+              <button type="button" disabled={pending} onClick={() => setDecision(null)}>돌아가기</button>
+              <button type="button" disabled={pending} onClick={() => answer(decision)}>
+                {pending ? "처리 중…" : decision ? "완료 요청 보내기" : "미션 그만하기"}
+              </button>
+            </Actions>
+          </Review>)}
         </Card>
       )}
     </Page>
@@ -152,4 +165,15 @@ const Actions = styled.div`
   }
   button:last-child { background: #285ca9; color: #fff; }
   button:disabled { opacity: .65; }
+`;
+
+const Review = styled.section`
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  border: 1px solid #d7e7f5;
+  border-radius: 15px;
+  background: #f1f7ff;
+  h3 { font-weight: 740; }
+  p { color: #3a5882; font-size: .9rem; }
 `;

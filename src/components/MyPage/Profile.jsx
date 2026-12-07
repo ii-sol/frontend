@@ -5,14 +5,13 @@ import { getCredibility } from "../../utils/getCredibility";
 import { updateUserInfo } from "../../services/user";
 import { CommandButton, CommandForm, CommandIssue } from "../common/CommandPanel";
 import BirthDatePicker from "../../pages/Auth/BirthDatePicker";
-import { isCalendarDate, todayInSeoul } from "../../pages/Activity/calendarDate";
+import { isCalendarDate, normalizeSeoulDate, todayInSeoul } from "../../pages/Activity/calendarDate";
 import profiles from "../../assets/data/profileImages";
 
 function profileFields(userInfo) {
-  const date = new Date(userInfo.birthDate ?? "");
   return {
     name: userInfo.name ?? "",
-    birthDate: Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : "",
+    birthDate: normalizeSeoulDate(userInfo.birthDate),
     phoneNum: userInfo.phoneNum ?? "",
     profileId: userInfo.profileId,
   };
