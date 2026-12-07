@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import tw from "twin.macro";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setLoanDetails } from "../../../store/action";
 import NextButton from "../../../components/Loan/NextButton";
@@ -9,21 +9,19 @@ import Header from "../../../components/common/Header";
 import { MdArrowBackIos } from "react-icons/md";
 import * as S from "../../../styles/GlobalStyles";
 import SolImage from "~/assets/img/common/curiousSol.svg";
-import { store } from "../../../store/stores";
 
 const Money = () => {
-  const [amount, setAmount] = useState("0");
+  const loan = useSelector((state) => state.loan);
+  const childId = useSelector((state) => state.user.userInfo?.sn);
+  const [amount, setAmount] = useState(() => String(loan.amount || 0));
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const loanLimit = store.getState().loan.loanLimit * 10000;
+  const loanLimit = Math.min(loan.loanLimit * 10000, 2147483647);
 
-  useEffect(() => {
-    // 만약 loanLimit이 없으면 기본 값을 설정 (예: 500,000원)
-    if (!loanLimit) {
-      dispatch(setLoanDetails({ loanLimit: 500000 }));
-    }
-  }, [loanLimit, dispatch]);
+  if (!childId || loan.childId !== childId || !loan.parentId || !(loanLimit >= 1000)) {
+    return <Navigate to="/loan/who" replace />;
+  }
 
   const formatAmount = (amount) => {
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -32,17 +30,15 @@ const Money = () => {
   const handleButtonClick = (value) => {
     if (value === "←") {
       setAmount((prev) => (prev.length > 1 ? prev.slice(0, -1) : "0"));
-    } else if (value === "00") {
-      setAmount((prev) => (prev !== "0" ? prev + "00" : "0"));
     } else {
-      setAmount((prev) => (prev === "0" ? value : prev + value));
+      setAmount((prev) => (prev === "0" ? String(Number(value)) : (prev + value).slice(0, 10)));
     }
     setError("");
   };
 
   const handleNext = () => {
     const amountNumber = parseInt(amount.replace(/,/g, ""), 10);
-    if (amountNumber >= 1000 && amountNumber <= loanLimit) {
+    if (Number.isSafeInteger(amountNumber) && amountNumber >= 1000 && amountNumber <= loanLimit) {
       dispatch(setLoanDetails({ amount: amountNumber }));
       navigate("/loan/period");
     } else {
@@ -58,7 +54,7 @@ const Money = () => {
         left={<MdArrowBackIos />}
         title={"돈 빌리기"}
         onLeftClick={() => {
-          navigate("/loan/main");
+          navigate("/loan/who");
         }}
       />
       <div tw="flex flex-col justify-between">
@@ -71,7 +67,7 @@ const Money = () => {
             <p tw="text-xl">{formatAmount(amount)} 원</p>
           </div>
           {error && (
-            <div tw="text-red-500 text-sm text-center mt-2">{error}</div>
+            <div role="alert" tw="text-red-500 text-sm text-center mt-2">{error}</div>
           )}
           <Keypad onButtonClick={handleButtonClick} />
           <div tw="mt-8">

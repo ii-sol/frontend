@@ -56,7 +56,7 @@ const Profile = ({ userInfo }) => {
   };
 
   const selectedProfile = profiles.find((profile) => profile.id === profileData.profileId);
-  const profileImageSrc = selectedProfile ? selectedProfile.src : Profile1;
+  const profileImageSrc = selectedProfile?.src ?? profiles[0].src;
 
   return (
     <Container>

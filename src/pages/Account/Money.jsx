@@ -1,80 +1,72 @@
-import React, { useState } from "react";
-import tw from "twin.macro";
-import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import Keypad from "../../components/Loan/KeyPad";
-import NextButton from "../../components/Loan/NextButton";
-import Header from "../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import SolImage from "~/assets/img/common/curiousSol.svg";
-import { setAmounts } from "../../store/reducers/Account/account";
+import React, { useEffect, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { CommandButton, CommandForm, CommandIssue, CommandPanel } from "../../components/common/CommandPanel";
+import { baseInstance } from "../../services/api";
+import { commandError, requestKey, unwrapResponse, won } from "../../services/command";
 
-const AccountMoney = () => {
-  const [amount, setAmount] = useState("0");
-  const [error, setError] = useState("");
+export default function AccountMoney() {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const balance = useSelector((state) => state.account.balance1);
+  const { state } = useLocation();
+  const recipient = state?.recipient;
+  const childId = useSelector((store) => store.user.userInfo?.sn);
+  const [amount, setAmount] = useState(state?.amountWon?.toString() || "");
+  const [sender, setSender] = useState(null);
+  const [issue, setIssue] = useState("");
+  const [lookupIssue, setLookupIssue] = useState("");
+  const [revision, setRevision] = useState(0);
+  const validRecipient = childId && recipient?.childId === childId;
 
-  const handleButtonClick = (value) => {
-    if (value === "←") {
-      setAmount((prev) => (prev.length > 1 ? prev.slice(0, -1) : "0"));
-    } else if (value === "00") {
-      setAmount((prev) => (prev !== "0" ? prev + "00" : "0"));
-    } else {
-      setAmount((prev) => (prev === "0" ? value : prev + value));
+  useEffect(() => {
+    if (!validRecipient) return;
+    const controller = new AbortController();
+    setLookupIssue("");
+    baseInstance.get("/account/1", { signal: controller.signal })
+      .then(unwrapResponse)
+      .then((account) => {
+        if (!controller.signal.aborted) setSender(account);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setLookupIssue(commandError(error, "보낼 수 있는 금액을 확인하지 못했어요."));
+      });
+    return () => controller.abort();
+  }, [childId, validRecipient, revision]);
+
+  if (!validRecipient) return <Navigate to="/account/select" replace />;
+
+  function review(event) {
+    event.preventDefault();
+    if (!sender) return;
+    const amountWon = Number(amount);
+    if (!Number.isSafeInteger(amountWon) || amountWon < 1 || amountWon > 2147483647) {
+      setIssue("보낼 금액을 원 단위로 입력해 주세요.");
+      return;
     }
-    setError("");
-  };
-
-  const handleNext = () => {
-    const numericAmount = parseInt(amount.replace(/,/g, ""), 10);
-    if (numericAmount > 0) {
-      dispatch(setAmounts(numericAmount));
-      if (balance > numericAmount) {
-        navigate("/account/send");
-      } else {
-        setError("이체 금액이 현재 잔고를 초과했습니다.");
-      }
-    } else {
-      setError("금액을 입력해주세요.");
+    if (amountWon > Number(sender.balance)) {
+      setIssue("보낼 수 있는 금액을 초과했어요.");
+      return;
     }
-  };
-
-  const formatAmount = (amount) => {
-    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
+    navigate("/account/send", { state: { recipient, senderAccountNum: sender.accountNum, amountWon, key: requestKey() } });
+  }
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"돈 보내기"}
-        onLeftClick={() => {
-          navigate("/");
-        }}
-      />
-      <div tw="flex flex-col gap-7" style={{ height: "calc(100vh - 60px)" }}>
-        <div tw="flex flex-col items-center mt-4 gap-7">
-          <h2 tw="text-2xl font-semibold">얼마를 보낼래요?</h2>
-          <img src={SolImage} alt="Money Hand" tw="w-[40%]" />
-        </div>
-        <main tw="flex flex-col items-center flex-grow justify-start mt-2">
-          <div tw="bg-gray-200 rounded-2xl p-2 pl-3 pr-3 flex items-center justify-center mt-2">
-            <p tw="text-xl">{formatAmount(amount)} 원</p>
-          </div>
-          {error && (
-            <div tw="text-red-500 text-sm text-center mt-2">{error}</div>
-          )}
-          <Keypad onButtonClick={handleButtonClick} />
-          <div tw="mt-4">
-            <NextButton onClick={handleNext} />
-          </div>
-        </main>
-      </div>
-    </>
+    <CommandPanel backTo="/account/select" backState={{ recipient }} title="얼마를 보낼까요?">
+      <p>받는 분 {recipient.receiverName} · {recipient.maskedAccountNum}</p>
+      {sender ? (
+        <CommandForm onSubmit={review}>
+          <label htmlFor="transfer-amount">보낼 금액 (원)</label>
+          <input id="transfer-amount" inputMode="numeric" maxLength={10} value={amount}
+            onChange={(event) => { setAmount(event.target.value.replace(/\D/g, "")); setIssue(""); }} />
+          <p>보낼 수 있는 금액 {won(sender.balance)}</p>
+          {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
+          <CommandButton>송금 검토</CommandButton>
+        </CommandForm>
+      ) : lookupIssue ? (
+        <>
+          <CommandIssue role="alert">{lookupIssue}</CommandIssue>
+          <CommandButton type="button" onClick={() => setRevision((value) => value + 1)}>잔액 다시 조회</CommandButton>
+        </>
+      ) : <p role="status">보낼 수 있는 금액을 조회 중이에요.</p>}
+    </CommandPanel>
   );
-};
-
-export default AccountMoney;
+}

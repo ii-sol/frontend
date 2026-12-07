@@ -5,14 +5,9 @@ import { FiXCircle } from "react-icons/fi";
 import { useSelector } from "react-redux";
 
 const Message = ({ placeholder, maxLength, onChange, isInvest, value }) => {
-  let name;
-  let price;
-  let quantity;
-  if (isInvest) {
-    name = useSelector((state) => state.invest.name);
-    price = useSelector((state) => state.invest.price);
-    quantity = useSelector((state) => state.invest.quantity);
-  }
+  const name = useSelector((state) => isInvest ? state.invest.name : undefined);
+  const price = useSelector((state) => isInvest ? state.invest.price : undefined);
+  const quantity = useSelector((state) => isInvest ? state.invest.quantity : undefined);
   const [inputValue, setInputValue] = useState("");
 
   const handleChange = (e) => {

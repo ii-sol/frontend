@@ -1,263 +1,114 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../../styles/GlobalStyles";
+import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { createAllowanceRequest } from "../../../services/allowance";
-import { fetchUserInfo } from "../../../services/user";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { CommandButton, CommandForm, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { baseInstance } from "../../../services/api";
+import { commandError, isUnconfirmed, requestKey, unwrapResponse, won } from "../../../services/command";
+import { requestsPath } from "./allowanceActivity";
 
-import { normalizeNumber } from "../../../utils/normalizeNumber";
+const emptyFamily = [];
+const activityPath = "/allowance/irregular";
+const createPath = activityPath + "/create";
 
-import Header from "~/components/common/Header";
-import Member from "~/components/common/Member";
-import Message from "~/components/common/Message";
-
-import CharacterImage1 from "~/assets/img/common/character/character_sol.svg";
-import availableProfiles from "../../../assets/data/profileImages";
-
-import MessageImage from "~/assets/img/common/lovelyRino.svg";
-import KeypadInput from "../../../components/Allowance/KeypadInput";
-import CompleteImage from "~/assets/img/common/complete.svg";
-
-const initialState = {
-  amount: 0,
-  content: "",
-};
-
-const dataInitialState = {
-  parentPhone: "",
-  parentName: "",
-  parentSn: "",
-};
-
-const NewAllowanceRequest = () => {
-  const [step, setStep] = useState(0);
-  const [displayedNumber, setDisplayedNumber] = useState("0");
-  const [requestData, setRequestData] = useState(initialState);
-  const [data, setData] = useState(dataInitialState);
-  const [memberDetail, setMemberDetail] = useState([]);
-
+export default function NewAllowanceRequest() {
   const navigate = useNavigate();
+  const childId = useSelector((state) => state.user.userInfo?.sn);
+  const family = useSelector((state) => state.user.userInfo?.familyInfo ?? emptyFamily);
+  const previous = useLocation().state?.draft;
+  const draft = previous?.childId === childId ? previous : null;
+  const [parentId, setParentId] = useState(String(draft?.parentId || ""));
+  const [amount, setAmount] = useState(String(draft?.amountWon || ""));
+  const [message, setMessage] = useState(draft?.message || "");
+  const [issue, setIssue] = useState("");
 
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
-
-  const today = new Date();
-  const dueDate = new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000);
-
-  const year = dueDate.getFullYear();
-  const month = (dueDate.getMonth() + 1).toString().padStart(2, "0");
-  const day = dueDate.getDate().toString().padStart(2, "0");
-  const formattedDate = `${year}-${month}-${day}`;
-
-  useEffect(() => {
-    const fetchProfiles = async () => {
-      const profiles = await Promise.all(
-        familyInfo.map(async (member) => {
-          const userInfo = await fetchUserInfo(member.sn);
-          return {
-            ...member,
-            profileId: userInfo.profileId,
-            phoneNum: userInfo.phoneNum,
-          };
-        })
-      );
-      setMemberDetail(profiles);
-    };
-
-    fetchProfiles();
-  }, [familyInfo]);
-
-  useEffect(() => {
-    setRequestData((prevData) => ({
-      ...prevData,
-      amount: parseInt(displayedNumber),
-    }));
-  }, [displayedNumber]);
-
-  const handleNext = () => {
-    let error = "";
-
-    switch (step) {
-      case 0:
-        if (!data.parentPhone) {
-          error = "부모님을 선택해주세요!";
-        }
-        break;
-      case 1:
-        if (isDisplayedNumberZero()) {
-          error = "금액을 입력해주세요!";
-        } else {
-          setRequestData({
-            ...requestData,
-            amount: parseInt(displayedNumber),
-          });
-          setStep(step + 1);
-        }
-        break;
-      case 2:
-        if (!requestData.content) {
-          error = "메세지를 입력해주세요!";
-        }
-        break;
-      default:
-        break;
+  function review(event) {
+    event.preventDefault();
+    const parent = family.find((member) => String(member.sn) === parentId);
+    const amountWon = Number(amount);
+    if (!childId || !parent || !Number.isSafeInteger(amountWon) || amountWon < 1 || amountWon > 2147483647 || !message.trim()) {
+      setIssue("보호자와 요청 금액, 용돈이 필요한 이유를 확인해 주세요.");
+      return;
     }
-
-    if (error) {
-      alert(error);
-    } else {
-      setStep(step + 1);
-    }
-  };
-
-  const handlePrev = () => {
-    if (step === 0) {
-      navigate("/allowance/irregular");
-    } else if (step < 3) {
-      setStep(step - 1);
-    } else {
-      navigate("/allowance/irregular");
-    }
-  };
-
-  const handleRightClick = () => {
-    if (window.confirm("정말 취소하시겠습니까?")) {
-      setRequestData(initialState);
-      navigate("/allowance/irregular");
-    }
-  };
-
-  const handleMemberChange = (name, sn, phoneNum) => {
-    setData({
-      ...data,
-      parentName: name,
-      parentSn: sn,
-      parentPhone: phoneNum,
-    });
-  };
-
-  const isDisplayedNumberZero = () => displayedNumber === "0";
-
-  const handleInputChange = (message) => {
-    setRequestData({
-      ...requestData,
-      content: message,
-    });
-  };
-
-  const handleSubmit = async () => {
-    try {
-      await createAllowanceRequest(data.parentSn, requestData);
-      setStep(step + 1);
-    } catch (error) {
-      alert("용돈 조르기에 실패했습니다. 다시 시도해주세요.");
-    }
-  };
-
-  const handleAllowanceRedirect = () => {
-    navigate("/allowance/irregular");
-  };
+    navigate(activityPath + "/review", { state: { draft: {
+      childId, parentId: parent.sn, parentName: parent.name, amountWon, message: message.trim(), key: requestKey(),
+    } } });
+  }
 
   return (
-    <S.Container>
-      <Header left={"<"} onLeftClick={handlePrev} title={"용돈 조르기"} right={step < 3 ? "취소" : null} onRightClick={step < 3 ? handleRightClick : null} />
-      <S.FormWrapper>
-        {step === 0 && (
-          <S.StepWrapper>
-            <S.Question>누구에게 용돈을 부탁드릴까요?</S.Question>
-            <MemberContainer>
-              {memberDetail.map((member, index) => {
-                const selectedProfile = availableProfiles.find((profile) => profile.id === member.profileId);
-                const profileSrc = selectedProfile ? selectedProfile.src : CharacterImage1;
-
-                return <Member key={index} name={member.name} profileSrc={profileSrc} onClick={() => handleMemberChange(member.name, member.sn, member.phoneNum)} />;
-              })}
-            </MemberContainer>
-          </S.StepWrapper>
-        )}
-        {step === 1 && (
-          <S.StepWrapper>
-            <S.Question>얼마를 달라고 부탁드릴까요?</S.Question>
-            <KeypadInput displayedNumber={displayedNumber} setDisplayedNumber={setDisplayedNumber} />
-          </S.StepWrapper>
-        )}
-        {step === 2 && (
-          <S.StepWrapper>
-            <div style={{ margin: "20px" }}>
-              <S.Question style={{ margin: 0 }}>{data.parentName} 님에게</S.Question>
-              <S.Question style={{ margin: 0 }}>{normalizeNumber(requestData.amount)}원을 부탁드릴게요</S.Question>
-              <SmallPhrase>용돈이 필요한 이유를 작성해주세요!</SmallPhrase>
-            </div>
-            <InputContainer>
-              <Img src={MessageImage} alt="message" tw="w-1/2" />
-              <br />
-              <Message placeholder="합리적인 이유를 적어주세요!" maxLength="20" onChange={handleInputChange} value={requestData.content}></Message>
-            </InputContainer>
-          </S.StepWrapper>
-        )}
-        {step === 3 && (
-          <S.StepWrapper>
-            <CompleteContainer>
-              <Img src={CompleteImage} alt="complete" />
-              <S.Question style={{ marginTop: "0px" }}>용돈 조르기 완료</S.Question>
-              <S.CompleteCard tw="text-[20px]">
-                <div>{data.parentName} 님에게</div>
-                <div>용돈 조르기를 요청했습니다.</div>
-                <div tw="text-[#154B9B]">{normalizeNumber(requestData.amount)}원</div>
-              </S.CompleteCard>
-              <div tw="text-sm">
-                <span tw="text-[#154B9B]">{formattedDate}</span>까지 응답하지 않으면 취소돼요.
-              </div>
-            </CompleteContainer>
-          </S.StepWrapper>
-        )}
-        <S.ButtonWrapper>
-          {step < 2 ? (
-            <S.BottomBtn onClick={handleNext}>다음</S.BottomBtn>
-          ) : step === 2 ? (
-            <S.BottomBtn onClick={handleSubmit}>조르기</S.BottomBtn>
-          ) : (
-            <S.BottomBtn onClick={handleAllowanceRedirect}>완료</S.BottomBtn>
-          )}
-        </S.ButtonWrapper>
-      </S.FormWrapper>
-    </S.Container>
+    <CommandPanel backTo={activityPath} title="용돈 요청하기">
+      {family.length ? (
+        <CommandForm onSubmit={review} onChange={() => setIssue("")}>
+          <label htmlFor="allowance-parent">보호자</label>
+          <select id="allowance-parent" value={parentId} onChange={(event) => setParentId(event.target.value)}>
+            <option value="">부탁드릴 보호자를 선택해 주세요</option>
+            {family.map((member) => <option key={member.sn} value={member.sn}>{member.name}</option>)}
+          </select>
+          <label htmlFor="allowance-amount">요청 금액 (원)</label>
+          <input id="allowance-amount" inputMode="numeric" maxLength={10} value={amount}
+            onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} />
+          <label htmlFor="allowance-message">용돈이 필요한 이유</label>
+          <textarea id="allowance-message" rows={4} maxLength={200} value={message}
+            onChange={(event) => setMessage(event.target.value)} />
+          <p>{message.length}/200자</p>
+          {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
+          <CommandButton>요청 검토</CommandButton>
+        </CommandForm>
+      ) : (
+        <>
+          <p>용돈을 요청할 보호자를 먼저 연결해 주세요.</p>
+          <Link to="/mypage/member">보호자 연결</Link>
+        </>
+      )}
+    </CommandPanel>
   );
-};
+}
 
-export default NewAllowanceRequest;
+export function ReviewAllowanceRequest() {
+  const navigate = useNavigate();
+  const childId = useSelector((state) => state.user.userInfo?.sn);
+  const draft = useLocation().state?.draft;
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const lock = useRef(false);
 
-const SmallPhrase = styled.div`
-  ${tw`flex
-  text-sm
-  font-medium
-  justify-center`}
-`;
+  if (!childId || draft?.childId !== childId || !draft?.key) return <Navigate to={createPath} replace />;
 
-const MemberContainer = styled.div`
-  ${tw`
-    flex
-    flex-col
-    gap-3
-  `}
-`;
+  async function submit() {
+    if (lock.current) return;
+    lock.current = true;
+    setPending(true);
+    setIssue("");
+    const { parentId, amountWon, message, key } = draft;
+    try {
+      const result = unwrapResponse(await baseInstance.post(requestsPath, { parentId, amountWon, message }, {
+        headers: { "Idempotency-Key": key },
+      }));
+      if (!result.id) throw new Error("Missing allowance request ID");
+      navigate(activityPath + "/" + result.id, { replace: true });
+    } catch (error) {
+      const unknown = isUnconfirmed(error);
+      setUnconfirmed(unknown);
+      setIssue(unknown ? "접수 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요."
+        : commandError(error, "용돈 요청을 보내지 못했어요."));
+    } finally {
+      setPending(false);
+      lock.current = false;
+    }
+  }
 
-const Img = styled.img`
-  margin: 60px auto 40px auto;
-  // box-shadow: 0px 0px 80px 0px rgba(151, 178, 221, 0.4);
-`;
-
-const InputContainer = styled.div`
-  ${tw`flex flex-col gap-5 items-center`}
-  font-size: 18px;
-`;
-
-const CompleteContainer = styled.div`
-  ${tw`flex
-  flex-col
-  items-center
-  justify-center
-  gap-2`}
-  height: calc(100vh - 230px);
-`;
+  return (
+    <CommandPanel backTo={unconfirmed ? undefined : createPath} backState={{ draft }} pending={pending} title="용돈 요청 검토">
+      <CommandRows>
+        <div><dt>받는 보호자</dt><dd>{draft.parentName}</dd></div>
+        <div><dt>요청 금액</dt><dd>{won(draft.amountWon)}</dd></div>
+        <div><dt>요청 이유</dt><dd>{draft.message}</dd></div>
+      </CommandRows>
+      {pending && <p role="status">용돈 요청을 보내는 중이에요.</p>}
+      {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
+      <CommandButton type="button" disabled={pending} onClick={submit}>
+        {unconfirmed ? "같은 요청 다시 확인" : "용돈 요청 보내기"}
+      </CommandButton>
+    </CommandPanel>
+  );
+}

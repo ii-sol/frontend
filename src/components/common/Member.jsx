@@ -4,9 +4,9 @@ import { styled } from "styled-components";
 
 import profileImage from "~/assets/img/common/character/character_sol.svg";
 
-const Member = ({ name, role, img, onClick }) => {
+const Member = ({ name, role, img, onClick, selected }) => {
   return (
-    <Container onClick={onClick}>
+    <Container type="button" onClick={onClick} aria-pressed={selected}>
       <ImgContainer>
         <img src={img ? img : profileImage} alt="프로필" tw="w-full h-auto" /> {/* tw="w-[30px] h-auto" /> */}
       </ImgContainer>
@@ -37,6 +37,9 @@ const Container = styled.button`
   align-items: center;
   &:hover {
     background-color: #d9e8ff;
+  }
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px #1b5fc4;
   }
 `;
 

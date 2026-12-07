@@ -1,65 +1,61 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import tw from "twin.macro";
-import Header from "../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import * as S from "../../styles/GlobalStyles";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../components/common/CommandPanel";
+import { baseInstance } from "../../services/api";
+import { commandError, isUnconfirmed, unwrapResponse, won } from "../../services/command";
 
-const Send = () => {
+export default function Send() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const childId = useSelector((store) => store.user.userInfo?.sn);
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const lock = useRef(false);
 
-  const receiverAccountNum = useSelector(
-    (state) => state.account.receiverAccountNum
-  );
-  const amounts = useSelector((state) => state.account.amounts);
+  if (!childId || state?.recipient?.childId !== childId || !state?.amountWon || !state?.key) {
+    return <Navigate to="/account/select" replace />;
+  }
+  const { recipient, amountWon, senderAccountNum, key } = state;
 
-  const complete = () => {
-    navigate("/account/complete");
-  };
+  async function send() {
+    if (lock.current) return;
+    lock.current = true;
+    setPending(true);
+    setIssue("");
+    try {
+      const receipt = unwrapResponse(await baseInstance.post("/v2/transfers", {
+        receiverAccountNum: recipient.receiverAccountNum,
+        sendStatus: 1,
+        amountWon,
+      }, { headers: { "Idempotency-Key": key } }));
+      if (!receipt.id) throw new Error("Missing receipt ID");
+      navigate("/account/complete/" + encodeURIComponent(receipt.id), { replace: true });
+    } catch (error) {
+      const unknown = isUnconfirmed(error);
+      setUnconfirmed(unknown);
+      setIssue(unknown
+        ? "송금 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요."
+        : commandError(error, "송금을 처리하지 못했어요."));
+    } finally {
+      setPending(false);
+      lock.current = false;
+    }
+  }
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"돈 보내기"}
-        onLeftClick={() => navigate("/")}
-      />
-      <div tw="flex flex-col items-center ">
-        <div tw="flex flex-col items-center mt-40">
-          <p tw="text-4xl font-bold mt-2">
-            {amounts ? amounts.toLocaleString() : 0}
-            원을
-          </p>
-          <p tw="text-2xl font-semibold mt-2">보낼게요</p>
-        </div>
-
-        <div tw="flex flex-col w-full mt-64">
-          <div tw="flex justify-between px-4 py-2 border-t border-b border-gray-300">
-            <span>받는 분에게 표시</span>
-            <span>정우성</span>
-          </div>
-          <div tw="flex justify-between px-4 py-2 border-b border-gray-300">
-            <span>출금 계좌</span>
-            <span>01024560197-01</span>
-          </div>
-          <div tw="flex justify-between px-4 py-2 border-b border-gray-300">
-            <span>입금 계좌</span>
-            <span>
-              {receiverAccountNum
-                ? `${receiverAccountNum.slice(
-                    0,
-                    11
-                  )}-${receiverAccountNum.slice(-2)}`
-                : ""}
-            </span>
-          </div>
-        </div>
-
-        <S.BottomBtn onClick={complete}>보내기</S.BottomBtn>
-      </div>
-    </>
+    <CommandPanel backTo={unconfirmed ? undefined : "/account/money"} backState={{ recipient, amountWon }}
+      pending={pending} title="송금 검토">
+      <CommandRows>
+        <div><dt>받는 분</dt><dd>{recipient.receiverName}</dd></div>
+        <div><dt>받는 계좌</dt><dd>{recipient.maskedAccountNum}</dd></div>
+        <div><dt>출금 계좌</dt><dd>{senderAccountNum}</dd></div>
+        <div><dt>보낼 금액</dt><dd>{won(amountWon)}</dd></div>
+      </CommandRows>
+      {pending && <p role="status">송금 결과를 확인 중이에요.</p>}
+      {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
+      <CommandButton type="button" onClick={send} disabled={pending}>{unconfirmed ? "같은 요청 다시 확인" : "보내기"}</CommandButton>
+    </CommandPanel>
   );
-};
-
-export default Send;
+}

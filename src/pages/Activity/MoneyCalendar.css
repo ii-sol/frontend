@@ -1,0 +1,80 @@
+.money-calendar-page {
+  --cal-ink: #16315c;
+  --cal-primary: #1b5fc4;
+  --cal-muted: #536782;
+  --cal-panel: #fff;
+  --cal-soft: #eef4ff;
+  --cal-line: #dce6f3;
+  min-height: 100dvh;
+  margin: calc(-1 * var(--isol-shell-padding, 30px));
+  background: #f5f8fc;
+  color: var(--cal-ink);
+  font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.money-calendar-page *, .money-calendar-page *::before, .money-calendar-page *::after { box-sizing: border-box; }
+.money-calendar-inner { max-width: 1160px; margin: 0 auto; padding: 14px clamp(10px, 3vw, 42px) 32px; }
+.money-calendar-inner :is(h1, h2, h3, p, dl, dd, ul) { margin: 0; }
+.money-calendar-inner h1 { font-size: clamp(25px, 6vw, 35px); line-height: 1.15; font-weight: 750; }
+.money-calendar-inner h2 { font-size: 17px; line-height: 1.25; font-weight: 720; }
+.money-calendar-inner h3 { font-size: 14px; line-height: 1.35; font-weight: 710; }
+.money-calendar-inner p { line-height: 1.5; }
+.money-calendar-inner :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #2272db; outline-offset: 2px; }
+.money-calendar-inner button:not(:disabled) { cursor: pointer; }
+.money-calendar-inner button:disabled { opacity: .55; }
+.money-calendar-inner a { color: var(--cal-primary); }
+.money-calendar-home { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: 5px; font-size: 13px; }
+.money-calendar-heading { display: flex; align-items: end; justify-content: space-between; gap: 9px; margin-bottom: 12px; }
+.money-calendar-heading p { color: var(--cal-muted); font-weight: 650; font-size: 12px; margin-bottom: 3px; }
+.money-calendar-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.money-calendar-panel { min-width: 0; border: 1px solid var(--cal-line); border-radius: 13px; background: var(--cal-panel); padding: clamp(8px, 1.8vw, 16px); }
+.money-calendar-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.money-calendar-totals > div { min-width: 0; padding: 10px; display: grid; gap: 3px; background: var(--cal-panel); border: 1px solid var(--cal-line); border-radius: 9px; }
+.money-calendar-totals dt { font-size: 12px; color: var(--cal-muted); }
+.money-calendar-totals dd { font-size: clamp(15px, 4vw, 23px); font-weight: 720; overflow-wrap: anywhere; }
+.money-calendar-toolbar { display: flex; flex-wrap: wrap; gap: 3px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.money-calendar-toolbar > div { display: flex; align-items: center; gap: 4px; }
+.money-calendar-toolbar h2 { white-space: nowrap; }
+.money-calendar-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.money-calendar-button { min-height: 37px; min-width: 34px; padding: 6px 8px; border: 1px solid var(--cal-line); border-radius: 7px; background: var(--cal-panel); color: var(--cal-primary); font-size: 13px; font-weight: 650; }
+.money-calendar-button[aria-pressed="true"] { background: var(--cal-soft); border-color: #c9dafa; color: #154789; }
+.money-calendar-button.money-calendar-primary { background: var(--cal-primary); border-color: var(--cal-primary); color: #fff; }
+.money-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.money-calendar-weekday { color: var(--cal-muted); font-size: 12px; font-weight: 600; text-align: center; padding: 4px 0; }
+.money-calendar-day { display: grid; align-content: start; justify-items: start; gap: 2px; padding: 4px 3px; min-height: clamp(48px, 9vw, 70px); min-width: 0; color: var(--cal-ink); background: #f8faff; border: 1px solid transparent; border-radius: 6px; font-size: 12px; }
+.money-calendar-day[aria-pressed="true"] { border-color: var(--cal-primary); background: var(--cal-soft); }
+.money-calendar-day[aria-current="date"] > span:first-child { color: #124b96; text-decoration: underline; text-underline-offset: 2px; font-weight: 750; }
+.money-calendar-day small { display: block; max-width: 100%; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cal-primary); }
+.money-calendar-caption { margin-top: 7px !important; font-size: 12px; color: var(--cal-muted); }
+.money-calendar-date-list, .money-calendar-events { list-style: none; padding: 0; }
+.money-calendar-date-list li + li, .money-calendar-events li + li { border-top: 1px solid var(--cal-line); }
+.money-calendar-date-list button { background: transparent; color: var(--cal-ink); padding: 9px 4px; width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; min-height: 42px; font-size: 13px; }
+.money-calendar-date-list button[aria-pressed="true"] { background: var(--cal-soft); }
+.money-calendar-date-list small { color: var(--cal-muted); }
+.money-calendar-date-list button > span:last-child { text-align: right; display: grid; gap: 2px; }
+.money-calendar-detail { scroll-margin-top: 8px; }
+.money-calendar-detail-header { display: flex; justify-content: space-between; gap: 6px; align-items: center; margin-bottom: 8px; }
+.money-calendar-detail section + section { margin-top: 10px; }
+.money-calendar-detail section > h3 { padding: 5px 0; color: var(--cal-muted); }
+.money-calendar-events li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.money-calendar-events small { grid-column: 1 / -1; color: var(--cal-muted); }
+.money-calendar-events strong:last-of-type { text-align: right; }
+.money-calendar-events button { grid-column: 1 / -1; justify-self: start; }
+.money-calendar-notice { background: var(--cal-soft); font-size: 13px; line-height: 1.5; border-radius: 7px; padding: 8px; color: var(--cal-ink); }
+.money-calendar-notice[role="alert"] { background: #fff1f1; color: #972941; }
+.money-calendar-form { display: grid; gap: 8px; }
+.money-calendar-form :is(input, textarea) { width: 100%; min-height: 42px; border: 1px solid #bdcce1; border-radius: 7px; padding: 7px 8px; }
+.money-calendar-form textarea { resize: vertical; }
+.money-calendar-form label { font-size: 13px; color: var(--cal-muted); }
+.money-calendar-form-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.money-calendar-sources { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 8px 0 0; color: var(--cal-muted); font-size: 12px; }
+.money-calendar-sources > p { flex-basis: 100%; }
+.money-calendar-sources ul { display: contents; }
+.money-calendar-sources li { list-style: none; }
+@media(max-width: 760px) {
+  .money-calendar-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media(max-width: 390px) {
+  .money-calendar-toolbar h2 { font-size: 14px; }
+  .money-calendar-toolbar .money-calendar-button { padding-inline: 5px; }
+}

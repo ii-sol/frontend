@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { setParentSn, setChildSn, setDueDate } from "../../../store/reducers/Mission/mission";
+import { setParentSn, setChildSn, setDueDate, setInitialState } from "../../../store/reducers/Mission/mission";
 import { fetchUserInfo } from "../../../services/user";
 import { createMissionRequest } from "../../../services/mission";
 import tw from "twin.macro";

@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import tw from "twin.macro";
-import calender from "~/assets/img/Loan/calender.svg";
 import styled from "styled-components";
 import NextButton from "../../../components/Loan/NextButton";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { setLoanDetails } from "../../../store/action"; // Correct the import statement
+import { setLoanDetails } from "../../../store/action";
 import Header from "../../../components/common/Header";
 import { MdArrowBackIos } from "react-icons/md";
 import * as S from "../../../styles/GlobalStyles";
-import { baseInstance } from "../../../services/api";
 import PeriodImage from "~/assets/img/common/smartMoli.svg";
 
 const ScrollContainer = styled.div`
@@ -21,27 +19,28 @@ const ScrollContainer = styled.div`
   }
 `;
 
-const Option = styled.div`
-  ${tw`text-center text-xl py-2 cursor-pointer`}
-  ${(props) => props.selected && tw`bg-blue-200 rounded-lg`}
+const Option = styled.button`
+  ${tw`block w-full text-center text-xl py-2 cursor-pointer`}
+  &[aria-pressed="true"] { ${tw`bg-blue-200 rounded-lg`} }
 `;
 
 const Period = () => {
-  const [selectedPeriod, setSelectedPeriod] = useState("1개월");
+  const loan = useSelector((state) => state.loan);
+  const childId = useSelector((state) => state.user.userInfo?.sn);
+  const [selectedPeriod, setSelectedPeriod] = useState(loan.period || 1);
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const options = Array.from({ length: 12 }, (_, i) => `${i + 1}개월`);
-
-  const handleSelectChange = (period) => {
-    setSelectedPeriod(period);
-  };
+  const options = Array.from({ length: 12 }, (_, i) => i + 1);
 
   const handleNext = () => {
-    dispatch(setLoanDetails({ period: parseInt(selectedPeriod) }));
-    console.log(selectedPeriod);
+    dispatch(setLoanDetails({ period: selectedPeriod }));
     navigate("/loan/message");
   };
+
+  if (!childId || loan.childId !== childId || !loan.parentId || !loan.amount) {
+    return <Navigate to="/loan/who" replace />;
+  }
 
   return (
     <>
@@ -49,21 +48,22 @@ const Period = () => {
         left={<MdArrowBackIos />}
         title={"돈 빌리기"}
         onLeftClick={() => {
-          navigate("/loan/main");
+          navigate("/loan/money");
         }}
       />
       <div tw="flex flex-col items-center">
         <S.Question>얼마 동안 빌릴까요?</S.Question>
         <img src={PeriodImage} alt="Calendar" tw="w-2/5 my-10" />
-        <p tw="text-4xl text-center mt-5 mb-10">{selectedPeriod}</p>
+        <p tw="text-4xl text-center mt-5 mb-10">{selectedPeriod}개월</p>
         <ScrollContainer>
           {options.map((option) => (
             <Option
               key={option}
-              selected={option === selectedPeriod}
-              onClick={() => handleSelectChange(option)}
+              type="button"
+              aria-pressed={option === selectedPeriod}
+              onClick={() => setSelectedPeriod(option)}
             >
-              {option}
+              {option}개월
             </Option>
           ))}
         </ScrollContainer>

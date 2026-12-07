@@ -2,22 +2,17 @@ import React from "react";
 import tw, { styled } from "twin.macro";
 import ReceiveIcon from "~/assets/img/common/receive.svg";
 import SendIcon from "~/assets/img/common/send.svg";
-import Header from "../common/Header";
-import { MdArrowBackIos } from "react-icons/md";
 
-const RequestCard = ({ status, name, title, dday, onClick }) => {
-  const handleLeftClick = () => {
-    navigate("/");
-  };
+const RequestCard = ({ status, name, title, onClick }) => {
   return (
-    <Container onClick={onClick}>
+    <Container type="button" onClick={onClick}>
       <Img src={status === 1 ? SendIcon : ReceiveIcon} alt="Message Icon" />
       <Content>
         <Name>{status === 1 ? `To. ${name}` : `From. ${name}`}</Name>
         <Title>{title}</Title>
       </Content>
       <StatusWrapper>
-        <StatusTag $dday={dday}>{dday === 0 ? "D-day" : `D-${dday}`}</StatusTag>
+        <StatusTag>승인 대기</StatusTag>
       </StatusWrapper>
     </Container>
   );
@@ -25,8 +20,9 @@ const RequestCard = ({ status, name, title, dday, onClick }) => {
 
 export default RequestCard;
 
-const Container = styled.div`
+const Container = styled.button`
   ${tw`flex items-center bg-[#E9F2FF] w-full rounded-2xl text-lg p-4 my-4 cursor-pointer`}
+  text-align: left;
 `;
 
 const Img = styled.img`
@@ -55,8 +51,6 @@ const StatusTag = styled.div`
   padding: 4px 8px;
   margin: 3px 0px;
   border-radius: 5px;
-  color: ${({ $dday }) =>
-    $dday === 0 ? "#CC3535" : $dday ? "#346BAC" : "#000000"};
-  background-color: ${({ $dday }) =>
-    $dday === 0 ? "#FFDCDC" : $dday ? "#D5E0F1" : "#FFFFFF"};
+  color: #346bac;
+  background-color: #d5e0f1;
 `;

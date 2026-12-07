@@ -1,207 +1,111 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import { useParams, useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import Header from "../../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import { baseInstance } from "../../../services/api";
+import React from "react";
+import { useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
+import styled from "styled-components";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../../components/common/CommandPanel";
+import { won } from "../../../services/command";
+import LoanFinancials from "./LoanFinancials";
+import { loanApiPath, loanIdValid, useLoanResource } from "./loanApi";
 
-const LoanDetail = () => {
+const statuses = { 1: "승인 대기", 2: "취소", 3: "신청 승인", 4: "이전 완료 기록", 5: "거절" };
+const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
+
+function labelDate(value) {
+  const stamp = value ? new Date(value) : null;
+  return stamp && Number.isFinite(stamp.getTime()) ? date.format(stamp) : "—";
+}
+
+function repaymentExample({ amount, interestRate, period }) {
+  if (!Number.isInteger(amount) || amount < 1 || !Number.isFinite(interestRate) || interestRate < 0
+      || !Number.isInteger(period) || period < 1 || period > 120) return [];
+  const rate = interestRate / 1200;
+  const payment = Math.round(rate === 0 ? amount / period : amount * rate / -Math.expm1(-period * Math.log1p(rate)));
+  let remaining = amount;
+  return Array.from({ length: period }, (_, index) => {
+    const interest = Math.round(remaining * rate);
+    const principal = index === period - 1 ? remaining : Math.min(remaining, Math.max(payment - interest, 0));
+    remaining -= principal;
+    return { month: index + 1, principal, interest, amount: principal + interest };
+  });
+}
+
+export default function LoanDetail() {
   const { loanId } = useParams();
-  const navigate = useNavigate();
-  const [loanDetail, setLoanDetail] = useState(null);
-  const [totalInterest, setTotalInterest] = useState(0);
-  const [repaymentPlan, setRepaymentPlan] = useState([]);
-
-  const formatAmount = (amount) => {
-    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
-
-  const handleLeftClick = () => {
-    navigate("/loan/main");
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-CA"); // en-CA locale formats date as YYYY-MM-DD
-  };
-
-  const calculateEqualInstallments = (amount, rate, period) => {
-    const monthlyInterestRate = rate / 12 / 100;
-    const installmentAmount =
-      (amount *
-        (monthlyInterestRate * Math.pow(1 + monthlyInterestRate, period))) /
-      (Math.pow(1 + monthlyInterestRate, period) - 1);
-    return Math.round(installmentAmount);
-  };
-
-  const calculateRepaymentPlan = (amount, rate, period) => {
-    const monthlyInterestRate = rate / 12 / 100;
-    const installmentAmount = calculateEqualInstallments(amount, rate, period);
-    const repaymentPlan = [];
-
-    for (let i = 1; i <= period; i++) {
-      const interest = Math.round(amount * monthlyInterestRate);
-      const principal = installmentAmount - interest;
-      amount -= principal;
-
-      repaymentPlan.push({
-        installment: i,
-        principal: principal,
-        interest: interest,
-        totalRepayment: installmentAmount,
-        remainingPrincipal: Math.max(amount, 0),
-      });
-    }
-
-    return repaymentPlan;
-  };
-
-  useEffect(() => {
-    const baseUrl = `/loan/detail/${loanId}`;
-
-    if (loanId !== undefined) {
-      const fetchLoanDetail = async () => {
-        try {
-          const response = await baseInstance.get(baseUrl);
-          const data = response.data.response;
-
-          console.log(data);
-
-          setLoanDetail(data);
-
-          const plan = calculateRepaymentPlan(
-            data.amount,
-            data.interestRate,
-            data.period
-          );
-          setRepaymentPlan(plan);
-          setTotalInterest(plan.reduce((acc, cur) => acc + cur.interest, 0));
-        } catch (error) {
-          console.error("Failed to fetch loan detail", error);
-        }
-      };
-
-      fetchLoanDetail();
-    }
-  }, [loanId]);
-
-  const handleRepaymentCompletion = () => {
-    // Handle the repayment completion logic here
-  };
-
-  if (!loanDetail) {
-    return <div>Loading...</div>;
-  }
-
-  const {
-    amount,
-    period,
-    interestRate,
-    createDate,
-    dueDate,
-    title,
-    message,
-    parentName,
-  } = loanDetail;
+  const owner = useSelector((state) => state.user.userInfo?.sn);
+  const valid = loanIdValid(loanId);
+  const application = useLoanResource(owner, valid ? "/loan/detail/" + encodeURIComponent(loanId) : null,
+    "대출 신청을 불러오지 못했어요.");
+  const financials = useLoanResource(owner, valid ? loanApiPath(loanId) : null,
+    "지급과 상환 내역을 불러오지 못했어요.", true);
+  const loan = application.current?.value;
+  const workflow = financials.current?.value;
+  const hasFinancials = workflow?.enabled || !!workflow?.fundedAt;
+  const example = loan && !workflow?.fundedAt ? repaymentExample(loan) : [];
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"상세 정보"}
-        onLeftClick={handleLeftClick}
-      />
-      <div tw="flex flex-col h-screen">
-        <main tw="flex flex-col items-center rounded-2xl">
-          <div tw="text-center">
-            <p tw="text-2xl font-bold text-gray-600">{title}</p>
-            <p tw="text-4xl font-bold mt-2">{formatAmount(amount)}원</p>
-          </div>
-
-          <div tw="bg-blue-100 rounded-2xl p-4 mt-6 w-full shadow-lg">
-            <p tw="text-left font-bold">To. {parentName}</p>
-            <p tw="mt-2 text-gray-700">{message}</p>
-          </div>
-
-          <section tw="mt-6 w-full">
-            <h3 tw="text-lg font-bold text-gray-800">대출 상세 정보</h3>
-            <div tw="bg-blue-100 rounded-2xl p-4 mt-2 shadow-md">
-              <p tw="flex justify-between text-gray-700">
-                <span>빌린 금액</span>
-                <span>{formatAmount(amount)}원</span>
-              </p>
-              <p tw="flex justify-between mt-2 text-gray-700">
-                <span>빌린 기간</span>
-                <span>{period}개월</span>
-              </p>
-              <p tw="flex justify-between mt-2 text-gray-700">
-                <span>총 이자</span>
-                <span>{formatAmount(totalInterest)}원</span>
-              </p>
-              <p tw="flex justify-between mt-2 text-gray-700">
-                <span>이자률</span>
-                <span>{interestRate}%</span>
-              </p>
-              <p tw="flex justify-between mt-2 text-gray-700">
-                <span>빌린 날</span>
-                <span>{formatDate(createDate)}</span>
-              </p>
-              <p tw="flex justify-between mt-2 text-gray-700">
-                <span>모두 갚는 날</span>
-                <span>{formatDate(dueDate)}</span>
-              </p>
-            </div>
-          </section>
-
-          <section tw="mt-6 w-full">
-            <h3 tw="text-lg font-bold text-gray-800">상환 계획</h3>
-            <div tw="bg-white rounded-2xl shadow-md overflow-hidden mt-2">
-              <table tw="w-full border-collapse">
+    <CommandPanel backTo="/loan/main" title="대출 신청 상세">
+      {!valid && <CommandIssue role="alert">대출 신청 번호를 확인해 주세요.</CommandIssue>}
+      {valid && !application.current && <p role="status">대출 신청을 확인 중이에요.</p>}
+      {application.current?.error && (
+        <>
+          <CommandIssue role="alert">{application.current.error}</CommandIssue>
+          <CommandButton type="button" onClick={application.refresh}>신청 다시 조회</CommandButton>
+        </>
+      )}
+      {loan && (
+        <>
+          <h2>{loan.title}</h2>
+          {!hasFinancials && <p role="status">{statuses[loan.status] ?? "이전 기록"}</p>}
+          <CommandRows>
+            <div><dt>요청한 보호자</dt><dd>{loan.parentName || "보호자"}</dd></div>
+            <div><dt>신청 금액</dt><dd>{won(loan.amount)}</dd></div>
+            <div><dt>신청 기간</dt><dd>{loan.period}개월</dd></div>
+            <div><dt>신청 금리</dt><dd>연 {loan.interestRate}%</dd></div>
+            <div><dt>신청일</dt><dd>{labelDate(loan.createDate)}</dd></div>
+            {loan.message && <div><dt>보낸 메시지</dt><dd>{loan.message}</dd></div>}
+          </CommandRows>
+          {!financials.current && <p role="status">지급과 상환 내역을 확인 중이에요.</p>}
+          {financials.current?.error && (
+            <>
+              <CommandIssue role="alert">{financials.current.error}</CommandIssue>
+              <CommandButton type="button" onClick={financials.refresh}>지급·상환 다시 조회</CommandButton>
+            </>
+          )}
+          {hasFinancials && <LoanFinancials loan={workflow} owner={owner} />}
+          {loan.status === 3 && financials.current && !financials.current.error && !hasFinancials && (
+            <p>보호자가 신청을 승인했어요. 자금 지급과 상환 관리는 아직 제공되지 않아요.</p>
+          )}
+          {example.length > 0 && (
+            <Example>
+              <summary>상환 계산 예시</summary>
+              <p>신청 조건을 사용해 매달 내는 원금과 이자를 연습해요.</p>
+              <table>
                 <thead>
-                  <tr tw="bg-blue-200 text-right">
-                    <th tw="border border-gray-300 p-2 text-sm">회차</th>
-                    <th tw="border border-gray-300 p-2 text-sm">납입원금</th>
-                    <th tw="border border-gray-300 p-2 text-sm">대출이자</th>
-                    <th tw="border border-gray-300 p-2 text-sm">월상환금</th>
-                    <th tw="border border-gray-300 p-2 text-sm">대출잔금</th>
-                  </tr>
+                  <tr><th scope="col">회차</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">월 납부액</th></tr>
                 </thead>
-                <tbody tw="text-right">
-                  {repaymentPlan.map((item) => (
-                    <tr key={item.installment} tw="hover:bg-gray-100">
-                      <td tw="border border-gray-300 p-2">
-                        {item.installment}
-                      </td>
-                      <td tw="border border-gray-300 p-2">
-                        {formatAmount(item.principal)}
-                      </td>
-                      <td tw="border border-gray-300 p-2">
-                        {formatAmount(item.interest)}
-                      </td>
-                      <td tw="border border-gray-300 p-2 text-green-500">
-                        {formatAmount(item.totalRepayment)}
-                      </td>
-                      <td tw="border border-gray-300 p-2">
-                        {formatAmount(item.remainingPrincipal)}
-                      </td>
+                <tbody>
+                  {example.map((row) => (
+                    <tr key={row.month}>
+                      <th scope="row">{row.month}</th><td>{won(row.principal)}</td><td>{won(row.interest)}</td><td>{won(row.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          </section>
-
-          {/* <button
-          tw="bg-blue-500 text-white py-2 px-4 rounded-2xl mt-6 w-full max-w-md mb-4"
-          onClick={handleRepaymentCompletion}
-        >
-          상환 완료
-        </button> */}
-        </main>
-      </div>
-    </>
+            </Example>
+          )}
+        </>
+      )}
+    </CommandPanel>
   );
-};
+}
 
-export default LoanDetail;
+const Example = styled.details`
+  border: 1px solid #dce6f3;
+  border-radius: 9px;
+  padding: 10px;
+  summary { font-weight: 700; cursor: pointer; }
+  p { padding: 7px 0; color: #536782; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  :is(td, th) { padding: 5px 2px; text-align: right; border-bottom: 1px solid #dce6f3; overflow-wrap: anywhere; }
+  th:first-child { width: 36px; text-align: left; }
+`;

@@ -1,49 +1,32 @@
 import React from "react";
 import { styled } from "styled-components";
-import tw from "twin.macro";
-import loanIcon from "~/assets/img/Loan/loan.svg";
+import { won } from "../../services/command";
 
-import CharacterImg from "~/assets/img/common/shyShoo.svg";
-
-const LoanCard = ({ amount, period, totalAmount, title, onClick }) => {
-  const formatAmount = (amount) => {
-    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
-
+export default function LoanCard({ amount, period, title, onClick }) {
   return (
-    <div onClick={onClick}>
-      <Card>
-        <div tw="flex items-center mb-2">
-          <span tw="bg-blue-100 text-blue-500 py-1 px-2 mt-1 text-sm rounded-full">
-            {title}
-          </span>
-        </div>
-        <span tw="text-lg font-bold mt-1">{formatAmount(amount)}원</span>
-        <p tw="text-xs text-gray-500 mt-2">{period}</p>
-        <p tw="text-sm text-gray-500 mt-1">
-          빌린 금액 : {formatAmount(totalAmount)}원
-        </p>
-        <img src={CharacterImg} alt="Loan Icon" tw="ml-auto mt-6 w-20 h-20" />
-      </Card>
-    </div>
+    <Card type="button" onClick={onClick}>
+      <span>신청 승인</span>
+      <strong>{title}</strong>
+      <span>{won(amount)} · {period}개월</span>
+    </Card>
   );
-};
+}
 
-export default LoanCard;
-
-const Card = styled.div`
-  ${tw`
-  w-full
-  rounded-2xl
-  p-4
-  flex
-  bg-white
-  flex-col
-  items-center
-  justify-center
-  min-h-[232px]
-  cursor-pointer
-  `}
-  height:232px;
-  box-shadow: 0px 0px 15px 0px rgba(151, 178, 221, 0.4);
+const Card = styled.button`
+  width: 100%;
+  min-height: 120px;
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  justify-items: start;
+  border: 1px solid #dce6f3;
+  border-radius: 14px;
+  padding: 12px;
+  text-align: left;
+  background: #fff;
+  color: #16315c;
+  overflow-wrap: anywhere;
+  span { font-size: 13px; color: #536782; }
+  span:first-child { color: #1b5fc4; font-weight: 650; }
+  &:focus-visible { outline: 2px solid #2272db; outline-offset: 2px; }
 `;

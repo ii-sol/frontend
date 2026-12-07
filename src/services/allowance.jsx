@@ -70,7 +70,7 @@ export const fetchAllowanceRequestHistory = async (year, month) => {
       throw new Error(response.data.error.message);
     }
   } catch (error) {
-    throw response.data.error;
+    throw error.response?.data?.error ?? error;
   }
 };
 

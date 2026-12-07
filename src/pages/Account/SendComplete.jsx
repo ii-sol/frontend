@@ -1,102 +1,59 @@
-import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
-import tw from "twin.macro";
-import Header from "../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import * as S from "../../styles/GlobalStyles";
-import CompleteImg from "~/assets/img/Account/happyFriends.svg";
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../components/common/CommandPanel";
 import { baseInstance } from "../../services/api";
+import { commandError, unwrapResponse, won } from "../../services/command";
 
-const SendMoneyComplete = () => {
-  const balance = useSelector((state) => state.account.balance1);
-  const navigate = useNavigate();
-  const receiverAccountNum = useSelector(
-    (state) => state.account.receiverAccountNum
-  );
-  const amounts = useSelector((state) => state.account.amounts);
-  const [error, setError] = React.useState(null);
+const receiptTime = new Intl.DateTimeFormat("ko-KR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Seoul",
+});
 
-  const formatAmount = (amount) => {
-    if (!amount) return "0";
-    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
+export default function SendComplete() {
+  const { transferId } = useParams();
+  const [response, setResponse] = useState(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    const fetchAccount = async () => {
-      const baseUrl = "/account/transmit";
-      try {
-        const res = await baseInstance.post(baseUrl, {
-          receiverAccountNum,
-          sendStatus: 1,
-          amount: amounts,
-        });
-        console.log(res);
-      } catch (error) {
-        const errorMsg = error.response?.data?.error || "계좌이체 실패";
-        setError(errorMsg);
-        console.error("계좌이체 실패", error);
-      }
-    };
+    if (!transferId) return;
+    const controller = new AbortController();
+    baseInstance.get("/v2/transfers/" + encodeURIComponent(transferId), { signal: controller.signal })
+      .then(unwrapResponse)
+      .then((receipt) => {
+        if (!controller.signal.aborted) setResponse({ transferId, revision, receipt });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setResponse({ transferId, revision, issue: commandError(error, "송금 결과를 조회하지 못했어요.") });
+      });
+    return () => controller.abort();
+  }, [transferId, revision]);
 
-    if (receiverAccountNum && amounts) {
-      fetchAccount();
-    }
-  }, [receiverAccountNum, amounts]);
-
-  const complete = () => {
-    navigate("/");
-  };
-
-  if (error) {
-    return (
-      <div
-        tw="flex flex-col items-center justify-center"
-        style={{ height: "calc(100vh - 150px)" }}
-      >
-        <Header
-          left={<MdArrowBackIos />}
-          title={"돈 보내기"}
-          onLeftClick={() => navigate("/")}
-        />
-        <div tw="flex flex-col items-center mt-4">
-          <h2 tw="text-2xl font-semibold text-red-500">오류 발생</h2>
-          <p tw="text-lg mt-4">{error}</p>
-          <S.BottomBtn onClick={complete}>홈으로 가기</S.BottomBtn>
-        </div>
-      </div>
-    );
-  }
+  const current = response?.transferId === transferId && response?.revision === revision ? response : null;
+  const receipt = current?.receipt;
+  const succeeded = receipt?.status === "SUCCEEDED";
+  const createdAt = Date.parse(receipt?.createdAt);
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"돈 보내기"}
-        onLeftClick={() => navigate("/")}
-      />
-      <div
-        tw="flex flex-col items-center justify-center"
-        style={{ height: "calc(100vh - 150px)" }}
-      >
-        <div tw="flex flex-col items-center">
-          <img src={CompleteImg} alt="Complete" tw="w-[60%]" />
-          <h2 tw="text-2xl font-semibold mt-4">돈 보내기 완료</h2>
-        </div>
-
-        <div tw="flex flex-col items-center w-full mt-12 bg-blue-100 rounded-2xl p-4">
-          <p tw="text-3xl font-bold text-blue-500 mt-2">
-            {formatAmount(amounts)}원
-          </p>
-          <p tw="text-xl mt-2 text-gray-600">
-            잔액: {formatAmount(balance - amounts)}원
-          </p>
-        </div>
-
-        <S.BottomBtn onClick={complete}>완료</S.BottomBtn>
-      </div>
-    </>
+    <CommandPanel title={succeeded ? "돈 보내기 완료" : "송금 결과"}>
+      {!transferId && <p>확인할 영수증이 없어요.</p>}
+      {transferId && !current && <p role="status">송금 결과를 조회 중이에요.</p>}
+      {current?.issue && (
+        <>
+          <CommandIssue role="alert">{current.issue}</CommandIssue>
+          <CommandButton type="button" onClick={() => setRevision((value) => value + 1)}>결과 다시 조회</CommandButton>
+        </>
+      )}
+      {receipt && !succeeded && <p role="status">송금 처리 상태를 확인 중이에요.</p>}
+      {succeeded && (
+        <CommandRows>
+          <div><dt>받는 분</dt><dd>{receipt.receiverName}</dd></div>
+          <div><dt>보낸 금액</dt><dd>{won(receipt.amountWon)}</dd></div>
+          <div><dt>송금 후 잔액</dt><dd>{won(receipt.senderBalanceWon)}</dd></div>
+          {Number.isFinite(createdAt) && <div><dt>보낸 시각</dt><dd>{receiptTime.format(createdAt)}</dd></div>}
+        </CommandRows>
+      )}
+      <Link to="/">홈으로 가기</Link>
+    </CommandPanel>
   );
-};
-
-export default SendMoneyComplete;
+}

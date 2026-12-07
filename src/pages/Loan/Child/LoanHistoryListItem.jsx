@@ -62,7 +62,6 @@ const LoanHistoryListItem = () => {
       status={item.status.toString()}
       title={item.title}
       createDate={new Date(item.createDate).toLocaleDateString()}
-      dueDate={new Date(item.dueDate).toLocaleDateString()}
       amount={item.amount.toString()}
       onClick={() => handleProgress(item.id)}
     />

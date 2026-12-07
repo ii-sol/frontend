@@ -16,11 +16,8 @@ const Main = () => {
   const navigate = useNavigate();
   const [isSelected, setIsSelected] = useState(false);
   const [loans, setLoans] = useState([]);
-  const [score, setScore] = useState(0);
-  const [grad, setGrad] = useState("보통");
-  const [baseRate, setBaseRate] = useState(0);
-  const [loanLimit, setLoanLimit] = useState(0);
-  const [investLimit, setInvestLimit] = useState(0);
+  const [grad, setGrad] = useState(null);
+  const [baseRate, setBaseRate] = useState(null);
   const userName = useSelector((state) => state.user.userInfo.name);
 
   useEffect(() => {
@@ -29,57 +26,21 @@ const Main = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch loans
         const loanResponse = await baseInstance.get("/loan");
-
         setLoans(loanResponse.data.response || []);
-        console.log(loans);
 
-        // Fetch credit base info
-        const creditResponse = await baseInstance.get("/users/child-manage");
-        console.log(creditResponse);
-        const baseRate1 = creditResponse.data.response.baseRate || 4.5;
-        const loanLimit1 = creditResponse.data.response.loanLimit || 100;
-        const investLimit1 = creditResponse.data.response.investLimit || 100;
-
-        setBaseRate(baseRate1);
-        setLoanLimit(loanLimit1);
-        setInvestLimit(investLimit1);
-
-        // Fetch score
-        const scoreResponse = await baseInstance.get("/users/score");
-        const fetchedScore = scoreResponse.data.response || 0;
-
-        console.log(fetchedScore);
-        setScore(fetchedScore);
-
-        // Adjust rate and limits based on score
-        if (fetchedScore <= 19) {
-          setGrad("매우 낮음");
-          setBaseRate(Math.max(baseRate1 + 2, 0)); // 기준 금리보다 2% 높음
-          setLoanLimit(Math.max(loanLimit1 - 100, 0)); // 기준 상한 금액보다 100만원 낮음
-          setInvestLimit(Math.max(investLimit1 - 100, 0)); // 기준 상한 금액보다 100만원 낮음
-        } else if (fetchedScore <= 39) {
-          setGrad("낮음");
-          setBaseRate(Math.max(baseRate1 + 1, 0)); // 기준 금리보다 1% 높음
-          setLoanLimit(Math.max(loanLimit1 - 50, 0)); // 기준 상한 금액보다 50만원 낮음
-          setInvestLimit(Math.max(investLimit1 - 50, 0)); // 기준 상한 금액보다 50만원 낮음
-        } else if (fetchedScore <= 59) {
-          setGrad("보통");
-          setBaseRate(baseRate1); // 기준 금리
-          setLoanLimit(loanLimit1); // 기준 상한 금액
-          setInvestLimit(investLimit1); // 기준 상한 금액
-        } else if (fetchedScore <= 79) {
-          setGrad("높음");
-          setBaseRate(Math.max(baseRate1 - 1, 0)); // 기준 금리보다 1% 낮음
-          setLoanLimit(loanLimit1 + 50); // 기준 상한 금액보다 50만원 높음
-          setInvestLimit(investLimit1 + 50); // 기준 상한 금액보다 50만원 높음
-        } else if (fetchedScore <= 100) {
-          setGrad("매우 높음");
-          setBaseRate(Math.max(baseRate1 - 2, 0)); // 기준 금리보다 2% 낮음
-          setLoanLimit(loanLimit1 + 100); // 기준 상한 금액보다 100만원 높음
-          setInvestLimit(investLimit1 + 100); // 기준 상한 금액보다 100만원 높음
-        }
+        const [creditResponse, scoreResponse] = await Promise.all([
+          baseInstance.get("/users/child-manage"),
+          baseInstance.get("/users/score"),
+        ]);
+        const { baseRate: configuredRate } = creditResponse.data.response;
+        const fetchedScore = scoreResponse.data.response;
+        if (!Number.isFinite(configuredRate) || !Number.isFinite(fetchedScore)) return;
+        const adjustment = fetchedScore <= 19 ? 2 : fetchedScore <= 39 ? 1
+          : fetchedScore <= 59 ? 0 : fetchedScore <= 79 ? -1 : -2;
+        setBaseRate(Math.max(configuredRate + adjustment, 0));
+        setGrad(fetchedScore <= 19 ? "매우 낮음"
+          : fetchedScore <= 39 ? "낮음" : fetchedScore <= 59 ? "보통" : fetchedScore <= 79 ? "높음" : "매우 높음");
       } catch (error) {
         console.error("Failed to fetch data", error);
       }
@@ -108,26 +69,6 @@ const Main = () => {
     navigate(`/loan/detail/${loanId}`);
   };
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date
-      .toLocaleDateString("ko-KR", {
-        year: "2-digit",
-        month: "2-digit",
-        day: "2-digit",
-      })
-      .replace(/\./g, "")
-      .replace(/\s/g, ".");
-  };
-
-  const calculateDday = (createDate) => {
-    const now = new Date();
-    const created = new Date(createDate);
-    const diffTime = Math.abs(now - created);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return 3 - diffDays;
-  };
-
   const handleLeftClick = () => {
     navigate("/");
   };
@@ -140,8 +81,6 @@ const Main = () => {
     slidesToScroll: 1,
     arrows: true,
   };
-
-  console.log(baseRate, grad);
 
   return (
     <>
@@ -168,18 +107,18 @@ const Main = () => {
                   </p>
                 </div>
                 <p tw="text-4xl font-bold mt-2 text-white text-center">
-                  {grad}
+                  {grad ?? "확인 중"}
                 </p>
               </>
             ) : (
               <>
                 <div tw="flex items-center justify-center text-center">
                   <p tw="text-lg text-white font-bold">
-                    현재 {userName}의 금리는?
+                    {userName}님의 예상 신청 금리는?
                   </p>
                 </div>
                 <p tw="text-4xl font-bold mt-2 text-white text-center">
-                  {baseRate}%
+                  {baseRate === null ? "확인 중" : `${baseRate}%`}
                 </p>
               </>
             )}
@@ -194,7 +133,6 @@ const Main = () => {
                     status={loan.status}
                     name={loan.parentName}
                     title={loan.title}
-                    dday={calculateDday(loan.createDate)}
                     onClick={() => handleRequestProgress(loan.id)}
                   />
                 ))}
@@ -202,14 +140,14 @@ const Main = () => {
           </Container>
           {/* Loan History Header */}
           <div tw="flex justify-between items-center w-full">
-            <p tw="text-lg font-bold">나의 빌린 돈</p>
+            <p tw="text-lg font-bold">대출 신청</p>
             <button tw="" onClick={handleHistory}>
               지난 기록 &gt;
             </button>
           </div>
           {/* Loan History */}
           <div tw="grid grid-cols-2 gap-5 w-full mb-4">
-            <Card onClick={handleCreateLoan}>
+            <Card type="button" onClick={handleCreateLoan}>
               <p tw="font-bold text-2xl">빌리기</p>
               <p tw="font-bold text-2xl">부탁하기</p>
             </Card>
@@ -220,11 +158,8 @@ const Main = () => {
                 <LoanCard
                   key={loan.id}
                   amount={loan.amount}
-                  period={`${formatDate(loan.createDate)} ~ ${formatDate(
-                    loan.dueDate
-                  )}`}
+                  period={loan.period}
                   title={loan.title}
-                  totalAmount={loan.balance}
                   onClick={() => handleProgress(loan.id)}
                 />
               ))}
@@ -258,7 +193,7 @@ const Container = styled.div`
   }
 `;
 
-const Card = styled.div`
+const Card = styled.button`
   ${tw`
   w-full
   rounded-2xl

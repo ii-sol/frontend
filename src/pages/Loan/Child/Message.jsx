@@ -1,18 +1,21 @@
 import React, { useState, useEffect, useRef } from "react";
 import tw from "twin.macro";
-import { useNavigate } from "react-router-dom";
-import message from "~/assets/img/Loan/message.svg";
+import { Navigate, useNavigate } from "react-router-dom";
 import NextButton from "../../../components/Loan/NextButton";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setLoanDetails } from "../../../store/action";
 import Header from "../../../components/common/Header";
 import { MdArrowBackIos } from "react-icons/md";
-import { baseInstance } from "../../../services/api";
+import { requestKey } from "../../../services/command";
 import MessageImage from "~/assets/img/common/heartLay.svg";
 
 const Message = () => {
-  const [messageText, setMessageText] = useState("");
-  const [titleText, setTitleText] = useState("");
+  const loan = useSelector((state) => state.loan);
+  const childId = useSelector((state) => state.user.userInfo?.sn);
+  const family = useSelector((state) => state.user.userInfo?.familyInfo);
+  const parent = family?.find((member) => member.sn === loan.parentId);
+  const [messageText, setMessageText] = useState(loan.message || "");
+  const [titleText, setTitleText] = useState(loan.title || "");
   const [error, setError] = useState("");
   const messageRef = useRef(null);
   const titleRef = useRef(null);
@@ -45,13 +48,22 @@ const Message = () => {
   };
 
   const handleNext = () => {
-    if (messageText.length > 0 && titleText.length > 0) {
-      dispatch(setLoanDetails({ message: messageText, title: titleText }));
-      navigate("/loan/complete");
+    const message = messageText.trim();
+    const title = titleText.trim();
+    if (message && title) {
+      dispatch(setLoanDetails({ message, title }));
+      navigate("/loan/review", { state: { loanReview: {
+        key: requestKey(), childId, parentId: parent.sn, parentName: parent.name,
+        amount: loan.amount, period: loan.period, message, title,
+      } } });
     } else {
       setError("제목과 메세지를 1자 이상 입력해주세요.");
     }
   };
+
+  if (!childId || childId !== loan.childId || !parent || !loan.amount || !loan.period) {
+    return <Navigate to="/loan/who" replace />;
+  }
 
   return (
     <>
@@ -59,7 +71,7 @@ const Message = () => {
         left={<MdArrowBackIos />}
         title={"돈 빌리기"}
         onLeftClick={() => {
-          navigate("/loan/main");
+          navigate("/loan/period");
         }}
       />
 
@@ -75,6 +87,7 @@ const Message = () => {
                   onChange={handleTitleChange}
                   rows={1}
                   tw="resize-none w-full outline-none border-none text-center text-lg overflow-hidden"
+                  aria-label="대출 신청 제목"
                   placeholder="제목을 입력하세요."
                 />
               </div>
@@ -85,12 +98,13 @@ const Message = () => {
                   onChange={handleChange}
                   rows={1}
                   tw="resize-none w-full outline-none border-none text-center text-lg overflow-hidden"
+                  aria-label="보호자에게 보낼 메시지"
                   placeholder="메세지를 입력하세요"
                 />
               </div>
             </div>
             <p tw="text-gray-500 text-center">{messageText.length}/50</p>
-            {error && <p tw="text-red-500 text-center mt-2">{error}</p>}
+            {error && <p role="alert" tw="text-red-500 text-center mt-2">{error}</p>}
           </div>
         </div>
         <footer tw="p-4">

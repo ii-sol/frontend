@@ -1,37 +1,15 @@
 import React from "react";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-
-import { useDispatch } from "react-redux";
-import { setProfile } from "../../store/reducers/common/profile";
-
 import availableProfiles from "../../assets/data/profileImages";
 
-const Profile = ({ selectedProfileId, onSelectProfile }) => {
-  //   const dispatch = useDispatch();
-
-  const handleClick = (profileId) => {
-    onSelectProfile(profileId);
-    // dispatch(setProfile(profileId));
-  };
-
+export default function Profile({ selectedProfileId, onSelectProfile, disabled }) {
   return (
-    <ProfileGrid>
+    <div className="isol-signup-profiles" role="group" aria-label="프로필 그림">
       {availableProfiles.map((profile) => (
-        <ProfileImage key={profile.id} src={profile.src} alt={`Profile ${profile.id}`} isSelected={selectedProfileId === profile.id} onClick={() => handleClick(profile.id)} />
+        <button key={profile.id} type="button" aria-pressed={selectedProfileId === profile.id}
+          aria-label={profile.name || `프로필 ${profile.id}`} disabled={disabled} onClick={() => onSelectProfile(profile.id)}>
+          <img src={profile.src} alt="" />
+        </button>
       ))}
-    </ProfileGrid>
+    </div>
   );
-};
-
-export default Profile;
-
-const ProfileGrid = styled.div`
-  ${tw`grid grid-cols-3 gap-5`}
-`;
-
-const ProfileImage = styled.img`
-  ${tw`w-20 h-20 rounded-full cursor-pointer`}
-  border: ${(props) => (props.isSelected ? "2px solid red" : "none")};
-`;
+}

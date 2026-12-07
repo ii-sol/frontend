@@ -1,5 +1,6 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import storage from "redux-persist/lib/storage";
+import { getCookie } from "../services/cookie";
 import {
   FLUSH,
   PAUSE,
@@ -7,10 +8,10 @@ import {
   PURGE,
   REGISTER,
   REHYDRATE,
+  createTransform,
   persistReducer,
   persistStore,
 } from "redux-persist";
-import logger from "redux-logger";
 import loanReducer from "./reducers/Loan/loan";
 import historyReducer from "./reducers/common/history";
 import investReducer from "./reducers/Invest/invest";
@@ -23,8 +24,19 @@ import allowanceReducer from "./reducers/Allowance/allowance";
 import accountReducer from "./reducers/Account/account";
 import suggestDetailReducer from "./reducers/Invest/suggestDetail";
 
+const userSession = createTransform(
+  ({ accessToken, refreshToken, ...profile }) => profile,
+  (profile) => ({
+    ...profile,
+    accessToken: getCookie("accessToken"),
+    refreshToken: getCookie("refreshToken"),
+  }),
+  { whitelist: ["user"] },
+);
+
 const rootPersistConfig = {
-  key: "root",
+  key: "isol-child",
+  transforms: [userSession],
   storage: storage,
   whitelist: ["invest", "user", "profile", "portfolio", "account"],
 };
@@ -45,8 +57,6 @@ const rootReducer = combineReducers({
 
 const persistedReducer = persistReducer(rootPersistConfig, rootReducer);
 
-const myMiddlewares = [logger];
-
 const store = configureStore({
   reducer: persistedReducer,
   middleware: (getDefaultMiddleware) =>
@@ -54,7 +64,7 @@ const store = configureStore({
       serializableCheck: {
         ignoreActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
-    }).concat(myMiddlewares),
+    }),
 });
 
 const persistor = persistStore(store);

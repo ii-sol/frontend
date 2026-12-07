@@ -1,203 +1,181 @@
-import React, { useEffect, useState } from "react";
-import Account from "../../components/common/Account";
-import styled from "styled-components";
-import invest from "../../assets/img/Home/invest.svg";
-import allowance from "../../assets/img/Home/allowance.svg";
-import mission from "../../assets/img/Home/mission.svg";
-import loan from "../../assets/img/Home/loan.svg";
-import noti from "../../assets/img/Home/alert.svg";
-import mypage from "../../assets/img/Home/mypage.svg";
-import one from "../../assets/img/Home/one.svg";
-import two from "../../assets/img/Home/two.svg";
-import three from "../../assets/img/Home/three.svg";
-import { useNavigate } from "react-router-dom";
-import * as S from "../../styles/GlobalStyles";
-import { store } from "../../store/stores";
-import { loginSuccess, logout } from "../../store/reducers/Auth/user";
-import isLogin from "../../utils/isLogin";
-import { fetchMyInfo } from "../../services/home";
-import { normalizeNumber } from "../../utils/normalizeNumber";
+import React, { useState } from "react";
+import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import {
-  fetchMyAccount,
-  setAccountType,
-} from "../../store/reducers/Account/account";
-import { useDispatch, useSelector } from "react-redux";
+  AcademicCapIcon, ArrowRightIcon, BellIcon, CalendarDaysIcon, ChartBarIcon,
+  ClipboardDocumentListIcon, CurrencyDollarIcon, UserCircleIcon, WalletIcon,
+} from "@heroicons/react/24/outline";
+import happySol from "../../assets/img/common/happySol.svg";
+import isLogin from "../../utils/isLogin";
+import { won } from "../../services/command";
+import { useOwnedRead } from "../../services/useOwnedRead";
+import "./Home.css";
 
-const Home = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const isLoggedIn = isLogin();
-  const accountType = useSelector((state) => state.account.accountType);
-  const [userInfo, setUserInfo] = useState(null);
-  let myName;
-  if (isLoggedIn) {
-    myName = useSelector((state) => state.user.userInfo.name);
-  }
+const activities = [
+  ["/activity/calendar", "돈 캘린더 보기", "쓴 돈과 예정 확인", CalendarDaysIcon],
+  ["/allowance/irregular", "용돈 요청", "지급 일정과 요청", WalletIcon],
+  ["/mission", "미션", "부탁받은 일과 보상", ClipboardDocumentListIcon],
+  ["/loan/main", "빌리기와 상환", "신청과 상환 일정", CurrencyDollarIcon],
+];
 
-  useEffect(() => {
-    const getMyInfo = async () => {
-      const data = await fetchMyInfo();
-      console.log(data);
-      setUserInfo(data.response);
-    };
+const exercises = [
+  ["/education/practice", "생활 금융 연습", "거스름돈부터 구독과 낯선 결제까지", AcademicCapIcon],
+  ["/invest", "모의투자", "교육용 가상계좌에서 국내·미국 종목 살펴보기", ChartBarIcon],
+];
 
-    if (isLoggedIn) {
-      getMyInfo();
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      dispatch(setAccountType(1));
-      dispatch(fetchMyAccount());
-    } else {
-      dispatch(setAccountType(0));
-    }
-  }, [isLoggedIn, accountType]);
-  console.log(userInfo);
+export default function Home() {
+  const loggedIn = isLogin();
+  const user = useSelector((state) => state.user.userInfo);
 
   return (
-    <S.Container>
-      {isLoggedIn ? (
-        <Wrapper>
-          <div
-            style={{ color: "#404040", fontSize: "25px", fontWeight: "700" }}
-          >
-            안녕하세요! <br />
-            {myName}님
-          </div>
-          <S.RowDiv style={{ gap: "20px" }}>
-            <img
-              src={mypage}
-              style={{ width: "42px" }}
-              onClick={() => navigate("/mypage")}
-            />
-            <img
-              src={noti}
-              style={{ width: "42px" }}
-              onClick={() => navigate("/notification")}
-            />
-          </S.RowDiv>
-        </Wrapper>
-      ) : (
-        <></>
-      )}
-
-      <S.CenterDiv>
-        <Account />
-      </S.CenterDiv>
-      <RowDiv $isFirst>
-        <Btn $width={1} $back="#FFDEDE" onClick={() => navigate("/invest")}>
-          투자하기
-          <Img src={invest} $right={10} $imgwidth={140} />
-        </Btn>
-        <Btn
-          $width={2}
-          $back="#E3FFD5"
-          onClick={() => navigate("/allowance/irregular")}
-        >
-          용돈
-          <br />
-          조르기
-          <Img src={allowance} $bottom={10} $right={0} $imgwidth={80} />
-        </Btn>
-      </RowDiv>
-      <RowDiv>
-        <Btn $width={2} $back="#FFFEE3" onClick={() => navigate("/mission")}>
-          미션
-          <Img src={mission} $bottom={10} $right={5} $imgwidth={90} />
-        </Btn>
-        <Btn $width={1} $back="#FFE8F2" onClick={() => navigate("/loan/main")}>
-          대출하기
-          <Img src={loan} $bottom={10} $right={10} $imgwidth={90} />
-        </Btn>
-      </RowDiv>
-      {isLoggedIn ? (
-        <ColumnDiv>
-          <BottomDiv>
-            <BImg src={one} />
-            <Div>
-              {myName}님의 금리는 <br />
-              {userInfo?.baseRate}%입니다.
-            </Div>
-          </BottomDiv>
-          <BottomDiv>
-            <BImg src={two} />
-            <Div>
-              {myName}님의 대출 상한선은 <br />
-              {normalizeNumber(userInfo?.loanLimit)}만원입니다.
-            </Div>
-          </BottomDiv>
-          <BottomDiv $isLast>
-            <BImg src={three} />
-            <Div>
-              {myName}님의 투자 상한선은
-              <br />
-              {normalizeNumber(userInfo?.investLimit)}만원입니다.
-            </Div>
-          </BottomDiv>
-        </ColumnDiv>
-      ) : (
-        <></>
-      )}
-    </S.Container>
+    <main className="child-home" aria-labelledby="child-home-title">
+      <div className="child-home-inner">
+        <header className="child-home-top">
+          <Link className="child-wordmark" to="/" aria-label="iSOL 홈">iSOL</Link>
+          {loggedIn && (
+            <nav aria-label="내 정보" className="child-home-profile">
+              <Link to="/notification" aria-label="알림"><BellIcon aria-hidden="true" /></Link>
+              <Link to="/mypage" aria-label="마이페이지"><UserCircleIcon aria-hidden="true" /></Link>
+            </nav>
+          )}
+        </header>
+        {loggedIn ? (
+          <>
+            <div className="child-home-intro">
+              <h1 id="child-home-title">{user?.name ? user.name + "님의 돈 관리" : "나의 돈 관리"}</h1>
+              <p>오늘 쓸 돈을 확인하고 다음에 모을 돈을 계획해요.</p>
+            </div>
+            <div className="child-home-dashboard">
+              <AllowanceBalance />
+              <GoalPreview />
+            </div>
+          </>
+        ) : <GuestIntro />}
+        {loggedIn && <FeatureGroup title="활동" items={activities} />}
+        <FeatureGroup title="연습" items={exercises} exercise />
+        {loggedIn && <AccountRules />}
+      </div>
+    </main>
   );
-};
+}
 
-export default Home;
+function AllowanceBalance() {
+  const resource = useOwnedRead("/account/1", "용돈 잔액을 불러오지 못했어요.", false);
+  const account = resource.current?.value;
+  const balance = account?.balance;
+  const validBalance = (typeof balance === "number" && Number.isSafeInteger(balance)) || /^-?\d+$/.test(balance);
+  return (
+    <section className="child-balance-card" aria-labelledby="child-balance-title">
+      <div className="child-card-heading">
+        <h2 id="child-balance-title">용돈 계좌</h2>
+        <WalletIcon aria-hidden="true" />
+      </div>
+      <p className="child-balance-meta">지금 쓸 수 있는 돈</p>
+      {validBalance && <p className="child-balance-value">{won(balance)}</p>}
+      {!resource.current && <p className="child-balance-state" role="status">용돈 잔액 확인 중</p>}
+      {resource.current && !validBalance && (
+        <div className="child-balance-state">
+          <p role="status">{resource.current.error ?? "잔액을 확인할 수 없어요."}</p>
+          <button type="button" className="child-home-action" onClick={resource.refresh}>잔액 다시 보기</button>
+        </div>
+      )}
+      {account?.accountNum && (
+        <details className="child-account-number">
+          <summary>계좌번호 보기</summary>
+          <p>{account.accountNum}</p>
+        </details>
+      )}
+      <nav className="child-home-actions" aria-label="용돈 계좌 메뉴">
+        <Link className="child-home-action child-balance-action" to="/account/select">돈 보내기</Link>
+        <Link className="child-home-action" to="/allowance/history">용돈 내역</Link>
+      </nav>
+    </section>
+  );
+}
 
-// Styled components
-const Wrapper = styled.div`
-  display: flex;
-  justify-content: space-between;
-  padding: 30px 0px;
-`;
+function GoalPreview() {
+  const resource = useOwnedRead("/v2/education/goals?page=0&size=1&archived=false", "저축 목표를 불러오지 못했어요.");
+  const goal = resource.current?.value?.[0];
+  return (
+    <section className="child-goal-card" aria-labelledby="child-goal-title">
+      <div className="child-card-heading">
+        <h2 id="child-goal-title">나의 저축 계획</h2>
+        <span className="child-card-type">직접 기록</span>
+      </div>
+      {!resource.current && <p className="child-home-muted" role="status">저축 목표 확인 중</p>}
+      {resource.current?.error && <p className="child-home-muted" role="status">{resource.current.error}</p>}
+      {resource.current?.value?.length === 0 && <p className="child-home-muted">무엇을 위해 모을지 목표를 정해 보세요.</p>}
+      {goal && (
+        <>
+          <Link className="child-goal-name" to={"/education/goals/" + encodeURIComponent(goal.id)}>{goal.title}</Link>
+          <progress className="child-goal-progress" aria-label={goal.title + " 달성도"}
+            value={Math.min(goal.savedWon, goal.targetWon)} max={goal.targetWon} />
+          <p className="child-goal-total"><strong>{won(goal.savedWon)}</strong><span>목표 {won(goal.targetWon)}</span></p>
+        </>
+      )}
+      <Link className="child-home-action child-outline-action" to="/education/goals">저축 목표 <ArrowRightIcon aria-hidden="true" /></Link>
+    </section>
+  );
+}
 
-const Btn = styled.div`
-  position: relative;
-  width: ${(props) =>
-    props.$width === 1 ? "calc(57vw - 20px)" : "calc(43vw - 20px)"};
-  height: 155px;
-  border-radius: 15px;
-  background: ${(props) => props.$back};
-  box-shadow: 0px 0px 5px 0px #d8d8d8;
-  margin-top: 20px;
-  padding: 15px;
-  font-size: 22px;
-`;
+function GuestIntro() {
+  return (
+    <section className="child-guest-intro">
+      <div>
+        <h1 id="child-home-title">돈 관리, 오늘부터<br />하나씩 배워요.</h1>
+        <p>용돈을 기록하고, 저축 목표를 세우고, 사고 싶은 물건이 있을 때 어떤 선택을 할지 연습해요.</p>
+        <div className="child-home-actions">
+          <Link to="/login" className="child-home-action child-balance-action">로그인</Link>
+          <Link to="/signup" className="child-home-action">회원가입</Link>
+        </div>
+      </div>
+      <img src={happySol} alt="" width="165" height="165" />
+    </section>
+  );
+}
 
-const RowDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 20px;
-  margin-top: ${(props) => (props.$isFirst ? "20px" : "0px")};
-`;
+function FeatureGroup({ title, items, exercise = false }) {
+  return (
+    <section className="child-feature-group" aria-label={title}>
+      <h2>{title}</h2>
+      <ul className={"child-feature-grid" + (exercise ? " child-exercise-grid" : "")}>
+        {items.map(([path, label, description, Icon]) => {
+          const descriptionId = "child-feature-" + path.slice(1).replaceAll("/", "-");
+          return (
+            <li key={path}>
+              <Link to={path} className="child-feature-link" aria-label={label} aria-describedby={descriptionId}>
+                <span className="child-feature-icon"><Icon aria-hidden="true" /></span>
+                <span className="child-feature-text"><strong>{label}</strong><small id={descriptionId}>{description}</small></span>
+                <ArrowRightIcon className="child-feature-arrow" aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
-const Img = styled.img`
-  position: absolute;
-  bottom: ${(props) => (props.$bottom ? `${props.$bottom}px` : "0")};
-  right: ${(props) => (props.$right ? `${props.$right}px` : "0")};
-  width: ${(props) => props.$imgwidth}px;
-`;
-
-const ColumnDiv = styled.div`
-  margin-top: 20px;
-`;
-
-const BottomDiv = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 20px;
-  border-bottom: ${(props) => (props.$isLast ? "none" : "1px solid #B0B0B0")};
-`;
-
-const BImg = styled.img`
-  width: 55px;
-`;
-
-const Div = styled.div`
-  margin-left: 20px;
-  font-size: 20px;
-  font-weight: 600;
-`;
+function AccountRules() {
+  const [open, setOpen] = useState(false);
+  const resource = useOwnedRead(open ? "/users/child-manage" : null, "이용 조건을 불러오지 못했어요.", false);
+  const rules = resource.current?.value;
+  const validRule = (value) => typeof value === "number" && Number.isFinite(value);
+  return (
+    <details className="child-account-rules" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>대출·모의투자 이용 조건</summary>
+      {open && !resource.current && <p role="status">이용 조건 확인 중</p>}
+      {resource.current?.error && (
+        <div><p role="status">{resource.current.error}</p>
+          <button className="child-home-action child-outline-action" type="button" onClick={resource.refresh}>조건 다시 보기</button></div>
+      )}
+      {rules && (
+        <dl>
+          {validRule(rules.baseRate) && <div><dt>대출 기준 금리</dt><dd>연 {rules.baseRate}%</dd></div>}
+          {validRule(rules.loanLimit) && <div><dt>대출 신청 한도</dt><dd>{won(rules.loanLimit * 10000)}</dd></div>}
+          {validRule(rules.investLimit) && <div><dt>모의투자 매수 한도</dt><dd>{won(rules.investLimit * 10000)}</dd></div>}
+        </dl>
+      )}
+    </details>
+  );
+}

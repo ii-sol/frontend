@@ -1,0 +1,77 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import styled from "styled-components";
+
+export function CommandPanel({ backTo, backState, pending, title, children }) {
+  return (
+    <Content>
+      {backTo && !pending && <Link to={backTo} state={backState}>‹ 이전</Link>}
+      <h1>{title}</h1>
+      {children}
+    </Content>
+  );
+}
+
+export const CommandRows = styled.dl`
+  padding: 14px 16px;
+  border: 1px solid #dce6f3;
+  border-radius: 12px;
+  background: #f5f8fc;
+
+  > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 8px 0;
+    align-items: baseline;
+  }
+
+  > div + div { border-top: 1px solid #dce6f3; }
+  dt { color: #536782; }
+  dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; white-space: pre-wrap; }
+`;
+
+export const CommandButton = styled.button`
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #1b5fc4;
+  color: #fff;
+  font-weight: 650;
+  &:disabled { opacity: .65; }
+`;
+
+export const CommandIssue = styled.p`
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #972941;
+`;
+
+export const CommandForm = styled.form`
+  display: grid;
+  gap: 10px;
+  :is(input, select, textarea) {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #bdcce1;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  textarea { resize: vertical; }
+`;
+
+const Content = styled.main`
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 500px;
+  margin: 20px auto;
+  color: #16315c;
+
+  h1 { margin: 0; font-size: clamp(22px, 6vw, 30px); font-weight: 720; }
+  h2 { margin-bottom: 6px; font-size: 17px; font-weight: 700; }
+  p { line-height: 1.55; }
+  a { color: #1b5fc4; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #2272db; outline-offset: 3px; }
+`;

@@ -1,43 +1,35 @@
 import { baseInstance } from "./api";
 import { setCookie } from "./cookie";
 
-export const join = async (userData) => {
-  try {
-    const response = await baseInstance.post("/auth/join", userData);
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
+export const join = async (userData, signal) => {
+  const { data } = await baseInstance.post("/auth/join", userData, { signal });
+  if (data?.success !== true) throw new Error("Incomplete registration response");
+  return data.response;
 };
 
-export const login = async (phoneNum, accountInfo) => {
+export const login = async (phoneNum, accountInfo, signal) => {
   try {
     const response = await baseInstance.post("/auth/login", {
       phoneNum,
       accountInfo,
-    });
-    console.log("dsss", response);
+    }, { signal });
     const accessToken = response.headers.authorization;
     const refreshToken = response.headers.get("refresh-token");
     const userInfo = response.data.response;
-    console.log(accessToken);
+    if (response.data.success !== true || !accessToken || !refreshToken || !userInfo) {
+      throw new Error("Incomplete sign-in response");
+    }
     setCookie("accessToken", accessToken, { path: "/" });
     setCookie("refreshToken", refreshToken, { path: "/" });
-    console.log("dsss", response);
     return { userInfo, accessToken, refreshToken };
   } catch (error) {
     throw error;
   }
 };
 
-export const checkPhoneNum = async (phoneNum) => {
-  try {
-    const response = await baseInstance.post("/auth/useful-phone", phoneNum);
-
-    return response.data.response.success;
-  } catch (error) {
-    throw error;
-  }
+export const checkPhoneNum = async (phoneNum, signal) => {
+  const { data } = await baseInstance.post("/auth/useful-phone", { phoneNum }, { signal });
+  return data?.success === true && data.response === true;
 };
 
 export const fetchUserInfo = async (sn) => {
@@ -83,7 +75,7 @@ export const addMember = async (requestData) => {
     const response = await baseInstance.post("/users", requestData);
     return response.data.response;
   } catch (error) {
-    throw response.data.error;
+    throw error.response?.data?.error ?? error;
   }
 };
 

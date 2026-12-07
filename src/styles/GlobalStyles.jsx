@@ -27,6 +27,7 @@ export const BottomBtn = styled.button`
   color: #154b9b;
   font-size: 20px;
   border-radius: 15px;
+  &:disabled { opacity: .6; }
 `;
 
 export const BottomBtn2 = styled.button`

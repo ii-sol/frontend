@@ -8,7 +8,6 @@ const LoanHistoryCard = ({
   title,
   amount,
   createDate,
-  dueDate,
   onClick,
 }) => {
   const formatAmount = (amount) => {
@@ -18,13 +17,12 @@ const LoanHistoryCard = ({
   return (
     <Card onClick={onClick}>
       <StatusBadge status={status}>
-        {status === "4" ? "완료" : "거절"}
+        {status === "4" ? "이전 완료 기록" : "거절"}
       </StatusBadge>
       <Title>{title}</Title>
       <Amount>{formatAmount(amount)}원</Amount>
       <DateRange>
-        <p>{createDate} ~ </p>
-        {dueDate}
+        <p>신청 {createDate}</p>
       </DateRange>
     </Card>
   );
@@ -35,7 +33,6 @@ LoanHistoryCard.propTypes = {
   title: PropTypes.string.isRequired,
   amount: PropTypes.string.isRequired,
   createDate: PropTypes.string.isRequired,
-  dueDate: PropTypes.string.isRequired,
 };
 
 export default LoanHistoryCard;
