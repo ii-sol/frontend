@@ -10,14 +10,17 @@ import "./CalendarField.css";
 const koreanDate = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "UTC", year: "numeric", month: "long", day: "numeric", weekday: "long",
 });
+const compactKoreanDate = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric",
+});
 
-function dateLabel(value) {
-  return dateKeyToCalendarDate(value) ? koreanDate.format(new Date(`${value}T00:00:00Z`)) : "";
+function dateLabel(value, compact = false) {
+  return dateKeyToCalendarDate(value) ? (compact ? compactKoreanDate : koreanDate).format(new Date(`${value}T00:00:00Z`)) : "";
 }
 
 export default function CalendarField({
   label, title, placeholder = "날짜 선택", value = "", min, max, emptyOption, onChange,
-  disabled = false, manualEntry = true,
+  disabled = false, manualEntry = true, compactLabel = false,
 }) {
   const dialog = useRef(null);
   const trigger = useRef(null);
@@ -32,7 +35,7 @@ export default function CalendarField({
   const entered = dateKeyToCalendarDate(draft);
   const selected = (!min || draft >= min) && (!max || draft <= max) ? entered : null;
   const empty = emptyOption && draft === emptyOption.value;
-  const currentLabel = dateLabel(value) || (value && value === emptyOption?.value ? value : placeholder);
+  const currentLabel = dateLabel(value, compactLabel) || (value && value === emptyOption?.value ? value : placeholder);
   const draftLabel = selected ? dateLabel(draft) : empty ? emptyOption.label : "";
   let prompt = draftLabel || "날짜를 선택해 주세요";
   if (!draftLabel && draft.length === 10) {

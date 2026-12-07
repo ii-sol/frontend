@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { useSelector } from "react-redux";
 import PaperActivity from "./PaperActivity";
 import { PaperExchangeForm } from "./PaperCommands";
 import PaperMarket, { ResourceState } from "./PaperMarket";
@@ -14,7 +13,6 @@ const sections = [
   ["account", "모의 계좌"],
   ["activity", "거래 기록"],
 ];
-const emptyFamily = [];
 
 function PaperBalances({ request, onRetry }) {
   return (
@@ -74,13 +72,11 @@ export default function PaperInvest({ initialView = "market" }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const [accountRevision, setAccountRevision] = useState(0);
-  const storedFamily = useSelector((state) => state.user.userInfo?.familyInfo || emptyFamily);
+  const [familyRevision, setFamilyRevision] = useState(0);
   const viewParam = params.get("view");
   const view = sections.some(([key]) => key === viewParam) ? viewParam : initialView;
   const account = usePaperData(paperUrl("/simulation/account"), accountRevision, true);
-  const liveFamily = usePaperData(view === "market" ? "/users/my-family" : null);
-  const family = (Array.isArray(liveFamily.data) ? liveFamily.data : storedFamily)
-    .filter(({ sn }) => Number.isSafeInteger(Number(sn)) && Number(sn) > 0);
+  const liveFamily = usePaperData(view === "market" ? "/users/my-family" : null, familyRevision);
 
   useEffect(() => {
     if (view === "account" && account.data && location.hash === "#paper-fx") {
@@ -109,7 +105,8 @@ export default function PaperInvest({ initialView = "market" }) {
               aria-current={view === key ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
-        {view === "market" && <PaperMarket account={account.data} family={family} onAccountChanged={refreshAccount} />}
+        {view === "market" && <PaperMarket account={account.data} familyRequest={liveFamily}
+          onRetryFamily={() => setFamilyRevision((value) => value + 1)} onAccountChanged={refreshAccount} />}
         {view === "account" && account.data && <PaperAccount account={account.data} onAccountChanged={refreshAccount} />}
         {view === "activity" && account.data && <PaperActivity account={account.data} />}
         <footer className="paper-footer">

@@ -12,7 +12,20 @@ const currencyFormat = {
     maximumFractionDigits: 4,
   }),
 };
+const priceFormat = {
+  KRW: new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW", maximumFractionDigits: 10 }),
+  USD: new Intl.NumberFormat("ko-KR", {
+    style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 10,
+  }),
+};
+const averagePriceFormat = {
+  KRW: new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW", maximumFractionDigits: 4 }),
+  USD: currencyFormat.USD,
+};
 const wonPerUsd = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 });
+const changePercent = new Intl.NumberFormat("ko-KR", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+});
 const seoulDay = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Seoul",
   year: "numeric",
@@ -26,6 +39,9 @@ const seoulTime = new Intl.DateTimeFormat("ko-KR", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const newYorkTime = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "America/New_York", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
 
 function isDecimal(value) {
   return value != null && /^-?\d+(?:\.\d+)?$/.test(String(value));
@@ -33,6 +49,22 @@ function isDecimal(value) {
 
 export function money(value, currency) {
   return isDecimal(value) && currencyFormat[currency] ? currencyFormat[currency].format(value) : "—";
+}
+
+export function unitPrice(value, currency, { average = false } = {}) {
+  const formatter = (average ? averagePriceFormat : priceFormat)[currency];
+  return isDecimal(value) && formatter ? formatter.format(value) : "—";
+}
+
+export function priceChange(amount, percent, currency) {
+  const hasAmount = isDecimal(amount) && currencyFormat[currency];
+  const hasPercent = isDecimal(percent);
+  if (!hasAmount && !hasPercent) return null;
+  return {
+    amount: hasAmount ? `${Number(amount) > 0 ? "+" : ""}${money(amount, currency)}` : "",
+    percent: hasPercent ? `${changePercent.format(percent)}%` : "",
+    direction: Math.sign(Number(hasAmount ? amount : percent)),
+  };
 }
 
 export function fxRate(value) {
@@ -44,9 +76,9 @@ export function localDate(value) {
   return Number.isFinite(time) ? seoulDay.format(time) : "";
 }
 
-export function localTime(value) {
+export function localTime(value, market) {
   const time = instantMillis(value);
-  return Number.isFinite(time) ? seoulTime.format(time) : "—";
+  return Number.isFinite(time) ? (market === "US" ? newYorkTime : seoulTime).format(time) : "—";
 }
 
 export function instantMillis(value) {
@@ -60,7 +92,7 @@ export function marketLabel(market) {
 }
 
 export function sourceLabel(source) {
-  return source === "MERITZ_REST" ? "메리츠증권" : source;
+  return ["MERITZ_REST", "MERITZ_REST_MINUTE", "MERITZ_REST_AFTER"].includes(source) ? "메리츠증권" : source;
 }
 
 export function orderStatus(status) {

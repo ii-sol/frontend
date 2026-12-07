@@ -25,7 +25,7 @@ export function usePaperData(url, revision = 0, keepPrevious = false) {
     baseInstance
       .get(url, {
         signal: controller.signal,
-        timeout: /\/(?:candles|quote|order-book)(?:\?|$)/.test(url) ? 10_000 : baseInstance.defaults.timeout,
+        timeout: /\/(?:candles|quote|extended-quote|order-book)(?:\?|$)/.test(url) ? 10_000 : baseInstance.defaults.timeout,
       })
       .then(({ data }) => {
         if (data?.success !== true) throw new Error("응답을 확인할 수 없어요.");

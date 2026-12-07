@@ -56,7 +56,10 @@
 .paper-market-detail { display: grid; min-width: 0; gap: 10px; }
 .paper-market-detail > .paper-quiet { justify-self: start; }
 .paper-list-filters { display: flex; flex-wrap: wrap; gap: 9px; margin: 9px 0; }
-.paper-content .paper-market-ranking { margin: 8px 0; }
+.paper-list-sort { display: grid; justify-items: start; gap: 5px; margin-block: 12px; }
+.paper-list-sort .paper-muted { margin: 0; }
+.paper-stock-trailing { display: grid; justify-items: end; gap: 3px; text-align: end; }
+.paper-stock-trailing strong { font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .paper-search { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 44px; border: 1px solid var(--paper-line); border-radius: 8px; padding: 0 9px; }
 .paper-search svg { height: 17px; color: var(--paper-subtle); }
 .paper-search input { min-width: 0; width: 100%; min-height: 44px; border: 0; padding: 6px 0; background: #fff; color: var(--paper-ink); }
@@ -79,14 +82,7 @@
 .paper-detail-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .paper-detail-header h2 { font-size: 20px; }
 .paper-detail-header .paper-stock-mark { width: 38px; height: 38px; }
-.paper-quote-area { display: grid; align-content: center; min-height: 74px; }
-.paper-quote { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-.paper-quote > div { display: grid; min-width: 0; gap: 4px; }
-.paper-quote strong { font-size: clamp(22px, 4.5vw, 33px); font-weight: 760; overflow-wrap: anywhere; }
-.paper-quote span { font-size: 12px; color: var(--paper-subtle); }
-.paper-quote button { white-space: nowrap; }
 .paper-controls { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-.paper-market-chart-jump { margin-top: 8px; }
 .paper-market-prices { scroll-margin-top: 16px; }
 @media (min-width: 1121px) {
   .paper-market-detail-with-order { grid-template-columns: minmax(0, 1fr) minmax(240px, .64fr); align-items: start; }
@@ -153,8 +149,9 @@
   overflow-wrap: anywhere;
 }
 .paper-holdings a:hover { background: #e6f0fd; border-color: #b5ceed; }
-.paper-holdings a > span { display: grid; gap: 3px; }
+.paper-holdings a > span { display: grid; min-width: 0; gap: 3px; }
 .paper-holdings a > span:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.paper-holdings a > svg { width: 16px; height: 16px; }
 .paper-holdings small { color: var(--paper-subtle); font-size: 12px; }
 .paper-line-value { text-align: right; }
 .paper-day-group { margin-top: 11px; }

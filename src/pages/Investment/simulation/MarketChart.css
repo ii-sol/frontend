@@ -34,6 +34,38 @@
 .market-chart-values dt { color: var(--chart-subtle); font-size: 11px; }
 .market-chart-values dd { margin: 3px 0 0; font-size: clamp(11px, 3.75vw, 13px); font-weight: 720; overflow-wrap: anywhere; }
 .market-chart-tools { padding: 7px 8px; border-block: 1px solid var(--chart-rule); }
+.market-chart-dates { border-bottom: 1px solid var(--chart-rule); padding: 0 8px; container-type: inline-size; }
+.market-chart-dates summary {
+  align-content: center;
+  min-height: 44px;
+  width: fit-content;
+  padding: 4px 5px;
+  color: #24548e;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 680;
+}
+.market-chart-dates summary:focus-visible { outline: 2px solid #2361ba; outline-offset: 2px; }
+.market-chart-date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 7px;
+  padding: 0 0 8px;
+}
+.market-chart-date-fields .calendar-field-trigger { min-width: 0; min-height: 48px; gap: 8px; padding: 5px 8px; border-radius: 10px; }
+.market-chart-date-fields .calendar-field-trigger .calendar-field-icon { width: 22px; height: 22px; flex-basis: 22px; font-size: 13px; }
+.market-chart-date-fields .calendar-field-trigger > svg { display: none; }
+.market-chart-date-fields .calendar-field-trigger-text > strong { font-size: 13px; white-space: nowrap; }
+@container (min-width: 270px) {
+  .market-chart-date-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-chart-date-fields > button { grid-column: 1 / -1; justify-self: end; }
+}
+@container (min-width: 360px) {
+  .market-chart-date-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) max-content; }
+  .market-chart-date-fields > button { grid-column: auto; }
+}
+.market-chart .market-chart-date-issue { color: #a92340; padding: 0 5px 8px; font-size: 12px; }
 .market-chart-switch, .market-chart-move { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .market-chart :is(.market-chart-switch, .market-chart-move) button {
   display: inline-grid;

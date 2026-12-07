@@ -5,6 +5,7 @@ import {
 import {
   CandlestickSeries, ColorType, HistogramSeries, LineSeries, TickMarkType, createChart,
 } from "lightweight-charts";
+import CalendarField from "../../../components/common/CalendarField";
 import { instantMillis } from "./paperFormat";
 import "./MarketChart.css";
 
@@ -18,11 +19,12 @@ const recentRanges = [20, 60, 120];
 const navigationKeys = ["ArrowLeft", "ArrowRight", "Home", "End", "Escape"];
 
 function tradingTime(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "string") return value;
   const parts = Array.isArray(value) ? value : [value?.year, value?.month, value?.day];
   return parts.length === 3 && parts.every(Number.isInteger)
     ? parts.map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0")).join("-")
-    : "";
+    : null;
 }
 
 function priceNumber(value) {
@@ -87,6 +89,27 @@ function visibleExtremes(rows, visible) {
   }), { high: 0, low: Infinity });
 }
 
+function ChartDates({ first, last, onApply }) {
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [issue, setIssue] = useState("");
+  return (
+    <details className="market-chart-dates">
+      <summary>기간 선택</summary>
+      <div className="market-chart-date-fields">
+        <CalendarField label="시작일" title="차트 시작일" value={start || first} min={first} max={end || last} compactLabel
+          onChange={(value) => { setStart(value); setIssue(""); }} />
+        <CalendarField label="종료일" title="차트 종료일" value={end || last} min={start || first} max={last} compactLabel
+          onChange={(value) => { setEnd(value); setIssue(""); }} />
+        <button className="paper-quiet" type="button" onClick={() => {
+          setIssue(onApply(start || first, end || last) ? "" : "이 기간에 거래 기록이 없어요.");
+        }}>기간 적용</button>
+      </div>
+      {issue && <p className="market-chart-date-issue" role="status">{issue}</p>}
+    </details>
+  );
+}
+
 function CandleOverview({ active, previous, selected, format }) {
   const change = previous ? (active.close - previous.close) / previous.close : null;
   return (
@@ -125,6 +148,7 @@ function ChartSurface({ bars, instrument, intraday }) {
   const hasVolume = bars.some(({ volume }) => volume != null);
   const index = indices.get(selectedTime) ?? bars.length - 1;
   const limits = visibleExtremes(bars, visible);
+  const hasLatest = visible && visible[1] >= bars.length - 2;
 
   useEffect(() => {
     const element = host.current;
@@ -168,7 +192,7 @@ function ChartSurface({ bars, instrument, intraday }) {
 
       const updateSelection = ({ time, sourceEvent }) => {
         if (!sourceEvent && time != null) return;
-        pointerTime = tradingTime(time) ?? null;
+        pointerTime = tradingTime(time);
         if (!selectionFrame) {
           selectionFrame = requestAnimationFrame(() => {
             selectionFrame = 0;
@@ -208,14 +232,14 @@ function ChartSurface({ bars, instrument, intraday }) {
     const scale = view.chart.timeScale();
     const timeRange = scale.getVisibleRange();
     const logical = scale.getVisibleLogicalRange();
-    const previousLatest = view.bars.at(-1)?.time;
+    const previousLength = view.bars.length;
     view.bars = bars;
     view.candle.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
     view.line.setData(bars.map(({ time, close }) => ({ time, value: close })));
     view.volume?.setData(bars.filter(({ volume }) => volume != null).map(({ time, volume, close, open }) => ({
       time, value: volume, color: close >= open ? "#e2a4b2" : "#a6c4eb",
     })));
-    if (timeRange && logical && tradingTime(timeRange.to) === previousLatest) {
+    if (logical && previousLength && logical.to >= previousLength - 2) {
       showRecent(scale, bars.length, Math.round(logical.to - logical.from));
     } else if (timeRange) {
       scale.setVisibleRange(timeRange);
@@ -249,6 +273,16 @@ function ChartSurface({ bars, instrument, intraday }) {
     const scale = surface.current?.chart.timeScale();
     if (scale) showRecent(scale, bars.length, count);
     clearSelection();
+  }
+
+  function revealDates(start, end) {
+    const scale = surface.current?.chart.timeScale();
+    const first = bars.findIndex(({ time }) => time >= start);
+    const last = bars.findLastIndex(({ time }) => time <= end);
+    if (!scale || first < 0 || first > last) return false;
+    scale.setVisibleLogicalRange({ from: first - 0.5, to: last + 0.5 });
+    clearSelection();
+    return true;
   }
 
   function selectByKey(event) {
@@ -290,11 +324,15 @@ function ChartSurface({ bars, instrument, intraday }) {
           </div>
           <div className="market-chart-switch" role="group" aria-label="표시 구간">
             {recentRanges.filter((count) => count < bars.length).map((count) => (
-              <button type="button" key={count} aria-label={`최근 ${count}개 봉`} onClick={() => revealRecent(count)}>{count}개</button>
+              <button type="button" key={count} aria-label={`최근 ${count}${intraday ? "개 분봉" : "거래일"}`}
+                onClick={() => revealRecent(count)}>{count}{intraday ? "봉" : "거래일"}</button>
             ))}
             <button type="button" onClick={() => revealRecent(bars.length)}>전체</button>
           </div>
         </div>
+      )}
+      {!failed && !intraday && bars.length > 1 && (
+        <ChartDates first={bars[0].time} last={bars.at(-1).time} onApply={revealDates} />
       )}
       <span id={instructions} className="market-chart-a11y">왼쪽과 오른쪽 방향키로 봉을 선택하세요. Home과 End는 첫 봉과 최근 봉으로 이동합니다.</span>
       <span className="market-chart-a11y" aria-live="polite">{keyboardAnnouncement}</span>
@@ -312,10 +350,10 @@ function ChartSurface({ bars, instrument, intraday }) {
             <button type="button" aria-label="다음 구간" onClick={() => updateWindow(1, 1)}><ChevronRightIcon aria-hidden="true" /></button>
             <button type="button" aria-label="차트 확대" onClick={() => updateWindow(0.75)}><MagnifyingGlassPlusIcon aria-hidden="true" /></button>
             <button type="button" aria-label="차트 축소" onClick={() => updateWindow(1.35)}><MagnifyingGlassMinusIcon aria-hidden="true" /></button>
-            <button type="button" onClick={() => {
-              surface.current?.chart.timeScale().scrollToRealTime();
-              clearSelection();
-            }}>최근 봉</button>
+            <button type="button" disabled={hasLatest} onClick={() => {
+              const range = surface.current?.chart.timeScale().getVisibleLogicalRange();
+              revealRecent(range ? Math.round(range.to - range.from) : 30);
+            }}>최신으로</button>
           </div>
         </div>
       )}
