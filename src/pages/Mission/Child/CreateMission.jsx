@@ -136,7 +136,7 @@ const MissionPrompt = styled.div`
   padding: 10px 16px;
   border-radius: 16px;
   background: linear-gradient(115deg, #eaf7ff, #f1ecfd);
-  h2 { margin: 0; color: #17345d; font-size: clamp(17px, 5.5vw, 22px); line-height: 1.35; }
+  h2 { margin: 0; color: #17345d; font-size: clamp(17px, 5.5vw, 22px); line-height: 1.35; word-break: keep-all; }
   img { display: block; width: 100%; height: 68px; object-fit: contain; }
 `;
 
@@ -175,9 +175,12 @@ const NextButton = styled.button`
   border-radius: 12px;
   background: #245bac;
   color: #fff;
+  font: inherit;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 
+  &:hover:not(:disabled) { background: #1a488f; }
   &:disabled { background: #e7eef9; color: #546c8e; cursor: default; }
 `;
 
