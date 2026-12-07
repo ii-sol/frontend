@@ -11,6 +11,7 @@ import { FiEdit2 } from "react-icons/fi";
 import { RiDeleteBinLine } from "react-icons/ri";
 
 import Header from "~/components/common/Header";
+import LogoutButton from "~/components/Auth/LogoutButton";
 import Profile from "../../components/MyPage/Profile";
 
 import Profile1 from "~/assets/img/common/character/character_sol.svg";
@@ -107,7 +108,7 @@ const MyPage = () => {
 
   return (
     <S.Container>
-      <Header left={"<"} onLeftClick={handleLeftClick} title={"마이페이지"} right={""} />
+      <Header onLeftClick={handleLeftClick} title="마이페이지" right={<LogoutButton />} />
       <S.StepWrapper>
         {userInfo ? <Profile userInfo={userInfo} /> : <LoadingPlaceholder>Loading...</LoadingPlaceholder>}
         <Management>
