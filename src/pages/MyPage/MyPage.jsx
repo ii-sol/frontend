@@ -2,12 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { LuCheck, LuPlus } from "react-icons/lu";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import Header from "~/components/common/Header";
 import LogoutButton from "~/components/Auth/LogoutButton";
 import { CommandIssue } from "../../components/common/CommandPanel";
 import Profile from "../../components/MyPage/Profile";
 import { fetchUserInfo, deleteParent } from "../../services/user";
+import { removeFamilyMember } from "../../store/reducers/Auth/user";
 import defaultProfile from "~/assets/img/common/character/character_sol.svg";
 import availableProfiles from "../../assets/data/profileImages";
 
@@ -15,17 +16,16 @@ const emptyFamily = [];
 
 export default function MyPage() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const sn = useSelector((state) => state.user.userInfo.sn);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo) ?? emptyFamily;
+  const family = useSelector((state) => state.user.userInfo.familyInfo) ?? emptyFamily;
   const [profile, setProfile] = useState(null);
   const [profileRevision, setProfileRevision] = useState(0);
-  const [removed, setRemoved] = useState([]);
   const [editingFamily, setEditingFamily] = useState(false);
   const [selected, setSelected] = useState(null);
   const [pending, setPending] = useState(false);
   const [familyIssue, setFamilyIssue] = useState("");
   const [familyNotice, setFamilyNotice] = useState("");
-  const family = familyInfo.filter((member) => !removed.includes(member.sn));
   const current = profile?.sn === sn && profile?.revision === profileRevision ? profile : null;
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function MyPage() {
     setFamilyIssue("");
     try {
       await deleteParent(selected);
-      setRemoved((previous) => [...previous, selected]);
+      dispatch(removeFamilyMember({ owner: sn, member: selected }));
       setSelected(null);
       setEditingFamily(false);
       setFamilyNotice("보호자 연결을 해제했어요.");

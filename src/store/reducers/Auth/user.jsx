@@ -42,6 +42,12 @@ const userSlice = createSlice({
         action.payload,
       ];
     },
+    removeFamilyMember(state, action) {
+      if (state.userInfo?.sn === action.payload.owner) {
+        state.userInfo.familyInfo = (state.userInfo.familyInfo ?? [])
+          .filter((member) => member.sn !== action.payload.member);
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -58,6 +64,6 @@ const userSlice = createSlice({
   },
 });
 
-export const { loginSuccess, logout, setFamilyInfo } = userSlice.actions;
+export const { loginSuccess, logout, setFamilyInfo, removeFamilyMember } = userSlice.actions;
 
 export default userSlice.reducer;
