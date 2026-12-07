@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { CommandButton, CommandForm, CommandIssue, CommandPanel, CommandSkeleton } from "../../components/common/CommandPanel";
 import { baseInstance } from "../../services/api";
 import { commandError, requestKey, unwrapResponse, won } from "../../services/command";
+import { transferDestination } from "../../services/familyTransfers";
 
 export default function AccountMoney() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function AccountMoney() {
   const [issue, setIssue] = useState("");
   const [lookupIssue, setLookupIssue] = useState("");
   const [revision, setRevision] = useState(0);
-  const validRecipient = childId && recipient?.childId === childId;
+  const validRecipient = childId && recipient?.childId === childId && Boolean(transferDestination(recipient));
 
   useEffect(() => {
     if (!validRecipient) return;

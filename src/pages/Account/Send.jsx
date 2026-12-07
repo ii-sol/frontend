@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { CommandButton, CommandIssue, CommandPanel, CommandRows } from "../../components/common/CommandPanel";
 import { baseInstance } from "../../services/api";
 import { commandError, isUnconfirmed, unwrapResponse, won } from "../../services/command";
+import { transferDestination } from "../../services/familyTransfers";
 
 export default function Send() {
   const navigate = useNavigate();
@@ -14,7 +15,8 @@ export default function Send() {
   const [unconfirmed, setUnconfirmed] = useState(false);
   const lock = useRef(false);
 
-  if (!childId || state?.recipient?.childId !== childId || !state?.amountWon || !state?.key) {
+  const destination = transferDestination(state?.recipient);
+  if (!childId || state?.recipient?.childId !== childId || !destination || !state?.amountWon || !state?.key) {
     return <Navigate to="/account/select" replace />;
   }
   const { recipient, amountWon, senderAccountNum, key } = state;
@@ -26,7 +28,7 @@ export default function Send() {
     setIssue("");
     try {
       const receipt = unwrapResponse(await baseInstance.post("/v2/transfers", {
-        receiverAccountNum: recipient.receiverAccountNum,
+        ...destination,
         sendStatus: 1,
         amountWon,
       }, { headers: { "Idempotency-Key": key } }));
