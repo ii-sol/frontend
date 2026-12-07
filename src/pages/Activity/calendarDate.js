@@ -17,7 +17,6 @@ const fullDateLabel = new Intl.DateTimeFormat("ko-KR", {
   year: "numeric",
   month: "long",
   day: "numeric",
-  weekday: "short",
 });
 
 export function todayInSeoul() {
