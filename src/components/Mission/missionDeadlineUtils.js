@@ -28,7 +28,7 @@ export function missionDateFromApi(value) {
   return Number.isFinite(date.getTime()) ? koreanDate.format(date) : "완료일 확인 중";
 }
 
-export const missionStatusNames = {
+const missionStatusNames = {
   1: "보호자 응답 대기",
   2: "받은 미션",
   3: "진행 중",
@@ -36,3 +36,13 @@ export const missionStatusNames = {
   5: "취소",
   6: "보호자 확인 중",
 };
+
+const rewardStatusNames = {
+  PENDING: "보상 지급 중",
+  FAILED: "보상 지급 대기",
+  PAID: "보상 받음",
+};
+
+export function missionStatusLabel({ status, rewardStatus }) {
+  return rewardStatusNames[rewardStatus] ?? missionStatusNames[status] ?? "상태 확인 중";
+}

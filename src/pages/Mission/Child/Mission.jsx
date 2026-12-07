@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 import { CommandIssue } from "../../../components/common/CommandPanel";
-import { missionDateFromApi, missionStatusNames } from "../../../components/Mission/missionDeadlineUtils";
+import { missionDateFromApi, missionStatusLabel } from "../../../components/Mission/missionDeadlineUtils";
 import { commandError, won } from "../../../services/command";
 import { fetchOngoingMissions, fetchPendingMissions } from "../../../services/mission";
 import MissionMain from "~/assets/img/Mission/missionMain.svg";
@@ -88,7 +88,7 @@ function MissionGroup({ title, rows, family, emptyLabel }) {
                   </span>
                   <span>
                     <strong>{won(item.price)}</strong>
-                    <small>{missionStatusNames[item.status]}</small>
+                    <small>{missionStatusLabel(item)}</small>
                   </span>
                   <LuChevronRight aria-hidden="true" />
                 </Link>

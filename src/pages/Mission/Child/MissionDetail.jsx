@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { LuList } from "react-icons/lu";
 import { useSelector } from "react-redux";
 import styled from "styled-components";
 import Header from "../../../components/common/Header";
-import { CommandIssue } from "../../../components/common/CommandPanel";
-import { missionDateFromApi, missionStatusNames } from "../../../components/Mission/missionDeadlineUtils";
+import { CommandIssue, CommandLink } from "../../../components/common/CommandPanel";
+import { missionDateFromApi, missionStatusLabel } from "../../../components/Mission/missionDeadlineUtils";
 import { acceptMissionRequest, fetchMissionDetail } from "../../../services/mission";
 import { commandError, won } from "../../../services/command";
 import Sol from "~/assets/img/common/sdamSol.svg";
@@ -73,7 +74,7 @@ export default function MissionDetail() {
         <Card aria-labelledby="mission-content-title">
           <Heading>
             <div>
-              <span>{missionStatusNames[mission.status] ?? "상태 확인 중"}</span>
+              <span>{missionStatusLabel(mission)}</span>
               <h2 id="mission-content-title">{mission.content}</h2>
             </div>
             <img src={Sol} alt="" />
@@ -83,6 +84,13 @@ export default function MissionDetail() {
             <div><dt>약속한 보상</dt><dd>{won(mission.price)}</dd></div>
             <div><dt>완료일</dt><dd>{missionDateFromApi(mission.dueDate)}</dd></div>
           </Facts>
+          {["PENDING", "FAILED"].includes(mission.rewardStatus) && <Review>
+            <p>{mission.rewardStatus === "PENDING" ? "네 용돈 계좌에 보상을 보내고 있어요." : "보호자가 보상 지급을 다시 확인할 수 있어요."}</p>
+            <button className="isol-back-link" type="button" onClick={() => setRevision((value) => value + 1)}>보상 상태 확인</button>
+          </Review>}
+          {mission.rewardStatus === "PAID" && <CommandLink to="/account/history">
+            <LuList aria-hidden="true" size={16} /> 입출금 내역
+          </CommandLink>}
           {issue && <CommandIssue role="alert">{issue}</CommandIssue>}
           {accepting && (
             <Actions>
