@@ -53,8 +53,8 @@ const Period = () => {
       />
       <div tw="flex flex-col items-center">
         <S.Question>얼마 동안 빌릴까요?</S.Question>
-        <img src={PeriodImage} alt="Calendar" tw="w-2/5 my-10" />
-        <p tw="text-4xl text-center mt-5 mb-10">{selectedPeriod}개월</p>
+        <img src={PeriodImage} alt="" tw="w-28 my-4" />
+        <p tw="text-2xl font-bold text-center mb-4">{selectedPeriod}개월</p>
         <ScrollContainer>
           {options.map((option) => (
             <Option
@@ -68,7 +68,7 @@ const Period = () => {
           ))}
         </ScrollContainer>
       </div>
-      <footer tw="fixed bottom-2 left-0 right-0 w-full p-4">
+      <footer tw="pt-4 pb-6">
         <NextButton onClick={handleNext} />
       </footer>
     </>

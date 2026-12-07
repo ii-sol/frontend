@@ -70,7 +70,7 @@ const Money = () => {
             <div role="alert" tw="text-red-500 text-sm text-center mt-2">{error}</div>
           )}
           <Keypad onButtonClick={handleButtonClick} />
-          <div tw="mt-8">
+          <div tw="mt-3 w-full pb-6">
             <NextButton onClick={handleNext} />
           </div>
         </main>

@@ -1,9 +1,5 @@
 import React, { useState, useEffect } from "react";
-import Slider from "react-slick";
-import tw from "twin.macro";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { MdArrowBackIos } from "react-icons/md";
+import { LuArrowLeftRight, LuChevronRight, LuPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import LoanCard from "../../../components/Loan/LoanCard";
 import RequestCard from "../../../components/Loan/RequestCard.jsx";
@@ -49,161 +45,116 @@ const Main = () => {
     fetchData();
   }, []);
 
-  const handleSelect = () => {
-    setIsSelected(!isSelected);
-  };
-
-  const handleCreateLoan = () => {
-    navigate("/loan/who");
-  };
-
-  const handleHistory = () => {
-    navigate("/loan/history");
-  };
-
-  const handleProgress = (loanId) => {
-    navigate(`/loan/detailOnGoing/${loanId}`);
-  };
-
-  const handleRequestProgress = (loanId) => {
-    navigate(`/loan/detail/${loanId}`);
-  };
-
-  const handleLeftClick = () => {
-    navigate("/");
-  };
-
-  const sliderSettings = {
-    dots: false,
-    infinite: false,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    arrows: true,
-  };
+  const pending = loans.filter((loan) => loan.status === 1);
+  const approved = loans.filter((loan) => loan.status === 3);
 
   return (
-    <>
-      <div tw="flex flex-col h-screen">
-        <Header
-          left={<MdArrowBackIos />}
-          title={"빌리기"}
-          onLeftClick={handleLeftClick}
-          right={"신뢰도"}
-          onRightClick={() => navigate("/loan/credit")}
-        />
+    <Page>
+      <Header title="빌리기" onLeftClick={() => navigate("/")} right="신뢰도"
+        onRightClick={() => navigate("/loan/credit")} />
 
-        <main tw="flex flex-col flex-1 justify-start space-y-4 mt-1 mb-2">
-          {/* Credit Score */}
-          <div
-            tw="flex flex-col items-center justify-center bg-blue-400 w-full rounded-2xl p-4 shadow-md"
-            onClick={handleSelect}
-          >
-            {!isSelected ? (
-              <>
-                <div tw="flex items-center justify-center text-center">
-                  <p tw="text-lg text-white font-bold">
-                    현재 {userName}님의 신뢰도는?
-                  </p>
-                </div>
-                <p tw="text-4xl font-bold mt-2 text-white text-center">
-                  {grad ?? "확인 중"}
-                </p>
-              </>
-            ) : (
-              <>
-                <div tw="flex items-center justify-center text-center">
-                  <p tw="text-lg text-white font-bold">
-                    {userName}님의 예상 신청 금리는?
-                  </p>
-                </div>
-                <p tw="text-4xl font-bold mt-2 text-white text-center">
-                  {baseRate === null ? "확인 중" : `${baseRate}%`}
-                </p>
-              </>
-            )}
-          </div>
-          <Container tw="w-full rounded-2xl p-2">
-            <Slider {...sliderSettings}>
-              {loans
-                .filter((loan) => loan.status === 1)
-                .map((loan) => (
-                  <RequestCard
-                    key={loan.id}
-                    status={loan.status}
-                    name={loan.parentName}
-                    title={loan.title}
-                    onClick={() => handleRequestProgress(loan.id)}
-                  />
-                ))}
-            </Slider>
-          </Container>
-          {/* Loan History Header */}
-          <div tw="flex justify-between items-center w-full">
-            <p tw="text-lg font-bold">대출 신청</p>
-            <button tw="" onClick={handleHistory}>
-              지난 기록 &gt;
-            </button>
-          </div>
-          {/* Loan History */}
-          <div tw="grid grid-cols-2 gap-5 w-full mb-4">
-            <Card type="button" onClick={handleCreateLoan}>
-              <p tw="font-bold text-2xl">빌리기</p>
-              <p tw="font-bold text-2xl">부탁하기</p>
-            </Card>
+      <CreditCard type="button" onClick={() => setIsSelected((value) => !value)}>
+        <span>
+          <small>{isSelected ? `${userName}님의 예상 신청 금리` : `${userName}님의 신뢰도`}</small>
+          <strong>{isSelected ? (baseRate === null ? "확인 중" : `${baseRate}%`) : (grad ?? "확인 중")}</strong>
+        </span>
+        <span><LuArrowLeftRight aria-hidden="true" /> {isSelected ? "신뢰도 보기" : "예상 금리 보기"}</span>
+      </CreditCard>
 
-            {loans
-              .filter((loan) => loan.status === 3)
-              .map((loan) => (
-                <LoanCard
-                  key={loan.id}
-                  amount={loan.amount}
-                  period={loan.period}
-                  title={loan.title}
-                  onClick={() => handleProgress(loan.id)}
-                />
-              ))}
-          </div>
-        </main>
-        <div tw="mb-3 h-10 w-12"></div>
-      </div>
-    </>
+      <Actions>
+        <button type="button" onClick={() => navigate("/loan/who")}><LuPlus aria-hidden="true" /> 빌리기 부탁하기</button>
+        <button type="button" onClick={() => navigate("/loan/history")}>지난 기록 <LuChevronRight aria-hidden="true" /></button>
+      </Actions>
+
+      <section aria-label="응답 대기 중인 대출">
+        <h2>응답 대기 중</h2>
+        {pending.length ? (
+          <Cards>{pending.map((loan) => (
+            <RequestCard key={loan.id} status={loan.status} name={loan.parentName} title={loan.title}
+              onClick={() => navigate(`/loan/detail/${loan.id}`)} />
+          ))}</Cards>
+        ) : <Empty>응답을 기다리는 대출 신청이 없어요.</Empty>}
+      </section>
+
+      <section aria-label="진행 중인 대출">
+        <h2>진행 중인 대출</h2>
+        {approved.length ? (
+          <Cards>{approved.map((loan) => (
+            <LoanCard key={loan.id} amount={loan.amount} period={loan.period} title={loan.title}
+              onClick={() => navigate(`/loan/detailOnGoing/${loan.id}`)} />
+          ))}</Cards>
+        ) : <Empty>진행 중인 대출이 없어요.</Empty>}
+      </section>
+    </Page>
   );
 };
 
 export default Main;
 
-const Container = styled.div`
-  .slick-prev:before,
-  .slick-next:before {
-    font-family: "slick";
-    font-size: 20px;
-    line-height: 1;
+const Page = styled.main`
+  display: grid;
+  width: min(100%, 780px);
+  margin: 0 auto 28px;
+  gap: 16px;
+  color: #16315c;
 
-    opacity: 0.75;
-    color: #97b2dd;
-
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  .slick-prev.slick-disabled:before,
-  .slick-next.slick-disabled:before {
-    opacity: 0.2;
-  }
+  header { margin-bottom: 0; }
+  h2 { margin-bottom: 8px; font-size: 17px; font-weight: 720; }
 `;
 
-const Card = styled.button`
-  ${tw`
-  w-full
-  rounded-2xl
-  p-4
-  flex
-  flex-col
-  items-center
-  justify-center
-  `}
-  height:232px;
-  background: rgba(151, 178, 221, 0.4);
-  box-shadow: 0px 0px 15px 0px rgba(151, 178, 221, 0.4);
+const CreditCard = styled.button`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px 8px;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 16px;
+  background: #193d73;
+  color: #fff;
+  line-height: 1.35;
+
+  &:hover { background: #214a87; }
+  small { font-size: 14px; color: #d9e9ff; overflow-wrap: anywhere; }
+  strong { display: block; font-size: 28px; font-weight: 750; }
+  span:last-child { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+`;
+
+const Actions = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+
+  button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid #cddcf0;
+    border-radius: 10px;
+    color: #184b90;
+    background: #fff;
+    font-weight: 700;
+  }
+  button:hover { background: #edf5ff; }
+  button:first-child { border-color: #1b5fc4; background: #1b5fc4; color: #fff; }
+  button:first-child:hover { background: #154fa8; }
+`;
+
+const Cards = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+`;
+
+const Empty = styled.p`
+  padding: 14px;
+  border: 1px solid #dce6f3;
+  border-radius: 11px;
+  background: #fff;
+  color: #536782;
+  line-height: 1.5;
 `;
