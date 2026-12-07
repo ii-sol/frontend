@@ -1,9 +1,10 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowDownIcon, ArrowUpIcon, ChartBarIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { ArrowDownIcon, ArrowUpIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { PaperOrderForm } from "./PaperCommands";
 import { paperUrl, usePaperData } from "./paperApi";
 import { localTime, marketLabel, money, sourceLabel } from "./paperFormat";
+import StockMark from "./StockMark";
 
 const PaperChart = lazy(() => import("./PaperChart"));
 const validMarkets = { KR: "국내", US: "미국" };
@@ -20,26 +21,6 @@ export function ResourceState({ request, pendingText, onRetry }) {
     );
   }
   return request.pending && <p role="status" className="paper-notice">{pendingText}</p>;
-}
-
-function StockMark({ logoKey }) {
-  // The manifest will contain only local, approved assets. The API supplies IDs, never URLs.
-  const path = approvedStockLogos.has(logoKey)
-    ? `${import.meta.env.BASE_URL}stock-logos/${logoKey.replaceAll(":", "_")}.png`
-    : null;
-  return <StockMarkImage key={path || "neutral"} path={path} />;
-}
-
-const approvedStockLogos = new Set((import.meta.env.VITE_PAPER_LOGO_KEYS || "")
-  .split(",").map((key) => key.trim()).filter((key) => /^[A-Z]{2}:[A-Z]{2,3}:[A-Z0-9.-]{1,15}$/.test(key)));
-
-function StockMarkImage({ path }) {
-  const [missing, setMissing] = useState(false);
-  return (
-    <span className="paper-stock-icon" aria-hidden="true">
-      {path && !missing ? <img src={path} alt="" onError={() => setMissing(true)} /> : <ChartBarIcon />}
-    </span>
-  );
 }
 
 function Filter({ label, value, options, onChange, includeAll = true }) {
@@ -74,7 +55,7 @@ function InstrumentList({ selected, onSelect, request, onRetry, query, setQuery,
           {instruments.map((instrument) => (
             <li key={instrument.id}>
               <button type="button" aria-pressed={instrument.id === selected} onClick={() => onSelect(instrument.id)}>
-                <StockMark logoKey={instrument.logoKey} />
+                <StockMark instrument={instrument} />
                 <span className="paper-stock-copy"><strong>{instrument.name}</strong><span>{instrument.symbol} · {instrument.venue}</span></span>
                 <span className="paper-stock-tags">{marketLabel(instrument.market)} · {validAssets[instrument.assetType] ?? instrument.assetType}</span>
               </button>
@@ -153,7 +134,7 @@ function InstrumentView({ instrument, account, family, onAccountChanged }) {
     <div className="paper-market-detail" aria-label={`${instrument.name} 종목 상세`}>
       <section className="paper-panel paper-detail-panel">
         <div className="paper-detail-header">
-          <StockMark logoKey={instrument.logoKey} />
+          <StockMark instrument={instrument} />
           <div><h2>{instrument.name}</h2><p className="paper-muted">{instrument.symbol} · {instrument.venue} · {instrument.currency}</p></div>
         </div>
         <div className="paper-quote">
