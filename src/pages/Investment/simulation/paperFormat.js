@@ -40,14 +40,19 @@ export function fxRate(value) {
 }
 
 export function localDate(value) {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return date && Number.isFinite(date.getTime()) ? seoulDay.format(date) : "";
+  const time = instantMillis(value);
+  return Number.isFinite(time) ? seoulDay.format(time) : "";
 }
 
 export function localTime(value) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? seoulTime.format(date) : "—";
+  const time = instantMillis(value);
+  return Number.isFinite(time) ? seoulTime.format(time) : "—";
+}
+
+export function instantMillis(value) {
+  if (typeof value === "number") return Math.abs(value) < 1e12 ? value * 1000 : value;
+  if (value instanceof Date) return value.getTime();
+  return typeof value === "string" ? Date.parse(value) : NaN;
 }
 
 export function marketLabel(market) {
