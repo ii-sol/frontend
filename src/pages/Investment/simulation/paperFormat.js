@@ -7,6 +7,7 @@ const currencyFormat = {
   USD: new Intl.NumberFormat("ko-KR", {
     style: "currency",
     currency: "USD",
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
   }),

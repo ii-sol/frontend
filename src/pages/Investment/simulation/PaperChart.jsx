@@ -1,139 +1,327 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { CandlestickSeries, ColorType, HistogramSeries, createChart } from "lightweight-charts";
-import { money } from "./paperFormat";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  ChevronLeftIcon, ChevronRightIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon,
+} from "@heroicons/react/24/outline";
+import {
+  CandlestickSeries, ColorType, HistogramSeries, LineSeries, TickMarkType, createChart,
+} from "lightweight-charts";
+import "./MarketChart.css";
 
-const UP = "#bf2945";
-const DOWN = "#2462b9";
-const EMPTY = [];
+const UP = "#b62c47";
+const DOWN = "#235eb2";
 const volumeFormat = new Intl.NumberFormat("ko-KR");
+const changeFormat = new Intl.NumberFormat("ko-KR", {
+  style: "percent", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+const recentRanges = [20, 60, 120];
+const navigationKeys = ["ArrowLeft", "ArrowRight", "Home", "End", "Escape"];
 
-function byTime(value) {
-  if (typeof value !== "object") return value;
-  return [value.year, value.month, value.day]
-    .map((part, index) => String(part).padStart(index ? 2 : 4, "0"))
-    .join("-");
+function tradingTime(time) {
+  if (time == null || typeof time !== "object") return time;
+  const { year, month, day } = time;
+  return [year, month, day].map((value, index) => String(value).padStart(index === 0 ? 4 : 2, "0")).join("-");
 }
 
-function renderableCandles(candles, interval) {
-  const unique = new Map();
-  for (const candle of candles) {
-    const time = interval === "1d"
-      ? candle.tradingDate
-      : Math.floor(Date.parse(candle.startsAt) / 1000);
-    const open = Number(candle.open);
-    const high = Number(candle.high);
-    const low = Number(candle.low);
-    const close = Number(candle.close);
-    if (interval === "1d" && !/^\d{4}-\d{2}-\d{2}$/.test(time)) continue;
-    if (interval === "1m" && !Number.isFinite(time)) continue;
-    if (![open, high, low, close].every(Number.isFinite)) continue;
-    if (!(open > 0 && close > 0 && low > 0 && high >= Math.max(open, close) && low <= Math.min(open, close))) continue;
-    const amount = candle.volume == null ? null : Number(candle.volume);
-    unique.set(time, {
-      time, open, high, low, close,
-      volume: amount !== null && Number.isFinite(amount) && amount >= 0 ? amount : null,
-    });
+function priceNumber(value) {
+  return typeof value === "number" || (typeof value === "string" && /^\d+(\.\d+)?$/.test(value)) ? Number(value) : NaN;
+}
+
+function normalizeCandles(items, intraday) {
+  const rows = new Map();
+  if (!Array.isArray(items)) return [];
+  for (const item of items) {
+    if (!item) continue;
+    const millis = Date.parse(intraday ? item.startsAt : item.tradingDate);
+    if (!Number.isFinite(millis)) continue;
+    const time = intraday ? Math.floor(millis / 1000) : item.tradingDate;
+    if (!intraday && new Date(millis).toISOString().slice(0, 10) !== time) continue;
+    const [open, high, low, close] = [item.open, item.high, item.low, item.close].map(priceNumber);
+    if (![open, high, low, close].every((value) => Number.isFinite(value) && value > 0)
+      || high < Math.max(open, close) || low > Math.min(open, close)) continue;
+    const volume = priceNumber(item.volume);
+    rows.set(time, { time, open, high, low, close, volume: Number.isFinite(volume) && volume >= 0 ? volume : null });
   }
-  return [...unique.values()].sort((left, right) => left.time < right.time ? -1 : left.time > right.time ? 1 : 0);
+  return [...rows.values()].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 }
 
-export default function PaperChart({ candles = EMPTY, currency, interval }) {
+function createFormatters(currency, market) {
+  const timezone = market === "US" ? "America/New_York" : "Asia/Seoul";
+  const monthDay = new Intl.DateTimeFormat("ko-KR", { timeZone: timezone, month: "2-digit", day: "2-digit" });
+  const clock = new Intl.DateTimeFormat("ko-KR", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const moment = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  });
+  const price = new Intl.NumberFormat("ko-KR", {
+    style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: currency === "USD" ? 4 : 0,
+  });
+  return {
+    price: price.format,
+    label: (time) => typeof time === "number" ? moment.format(new Date(time * 1000)) : tradingTime(time),
+    scaleLabel: (time, tick) => {
+      if (typeof time !== "number") return null;
+      const date = new Date(time * 1000);
+      return (tick === TickMarkType.Time || tick === TickMarkType.TimeWithSeconds ? clock : monthDay).format(date);
+    },
+  };
+}
+
+function setWindow(scale, length, from, to) {
+  const span = Math.min(length, Math.max(Math.min(5, length), to - from));
+  const first = Math.min(length - 0.5 - span, Math.max(-0.5, from));
+  scale.setVisibleLogicalRange({ from: first, to: first + span });
+}
+
+function showRecent(scale, length, count) {
+  setWindow(scale, length, length - count - 0.5, length - 0.5);
+}
+
+function visibleExtremes(rows, visible) {
+  const sample = visible ? rows.slice(visible[0], visible[1] + 1) : rows;
+  return sample.reduce((limits, row) => ({
+    high: Math.max(limits.high, row.high),
+    low: Math.min(limits.low, row.low),
+  }), { high: 0, low: Infinity });
+}
+
+function CandleOverview({ active, previous, selected, format }) {
+  const change = previous ? (active.close - previous.close) / previous.close : null;
+  return (
+    <figcaption className="market-chart-overview">
+      <div className="market-chart-selection">
+        <div><strong>{selected ? "선택 봉" : "최근 봉"}</strong><span>{format.label(active.time)}</span></div>
+        {change !== null && (
+          <span className="market-chart-change" data-direction={Math.sign(change)}>
+            이전 봉 대비 <strong>{changeFormat.format(change)}</strong>
+          </span>
+        )}
+      </div>
+      <dl className="market-chart-values">
+        <div><dt>시가</dt><dd>{format.price(active.open)}</dd></div>
+        <div><dt>고가</dt><dd>{format.price(active.high)}</dd></div>
+        <div><dt>저가</dt><dd>{format.price(active.low)}</dd></div>
+        <div><dt>종가</dt><dd>{format.price(active.close)}</dd></div>
+        <div><dt>거래량</dt><dd>{active.volume == null ? "—" : volumeFormat.format(active.volume)}</dd></div>
+      </dl>
+    </figcaption>
+  );
+}
+
+function ChartSurface({ bars, instrument, intraday }) {
   const host = useRef(null);
   const surface = useRef(null);
-  const lookup = useRef(new Map());
-  const [selected, setSelected] = useState(null);
+  const instructions = useId();
+  const [selectedTime, setSelectedTime] = useState(null);
+  const [keyboardAnnouncement, setKeyboardAnnouncement] = useState("");
+  const [visible, setVisible] = useState(null);
+  const [style, setStyle] = useState("candle");
   const [failed, setFailed] = useState(false);
-  const bars = useMemo(() => renderableCandles(candles, interval), [candles, interval]);
-  const exchangeTime = useMemo(() => new Intl.DateTimeFormat("ko-KR", {
-    timeZone: currency === "USD" ? "America/New_York" : "Asia/Seoul",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }), [currency]);
-  const timeLabel = (time) => typeof time === "number"
-    ? exchangeTime.format(new Date(time * 1000))
-    : byTime(time);
+  const { name, market, currency } = instrument;
+  const format = useMemo(() => createFormatters(currency, market), [currency, market]);
+  const indices = useMemo(() => new Map(bars.map(({ time }, index) => [time, index])), [bars]);
+  const hasVolume = bars.some(({ volume }) => volume != null);
+  const index = indices.get(selectedTime) ?? bars.length - 1;
+  const limits = visibleExtremes(bars, visible);
 
   useEffect(() => {
-    if (!host.current) return;
-    const formatTime = (time) => typeof time === "number"
-      ? exchangeTime.format(new Date(time * 1000))
-      : byTime(time);
+    const element = host.current;
+    if (!element) return;
     let chart;
+    let selectionFrame = 0;
+    let pointerTime = null;
+    setFailed(false);
     try {
-      chart = createChart(host.current, {
+      chart = createChart(element, {
         autoSize: true,
-        height: host.current.clientHeight || 300,
         layout: {
-          background: { type: ColorType.Solid, color: "#ffffff" },
-          textColor: "#425878",
-          attributionLogo: true,
-          fontFamily: "Pretendard Variable, system-ui, sans-serif",
+          background: { type: ColorType.Solid, color: "#fff" },
+          textColor: "#4e6480", fontFamily: 'Pretendard Variable, "Apple SD Gothic Neo", system-ui, sans-serif',
+          fontSize: 11, attributionLogo: true,
+          panes: { separatorColor: "#e0eaf7", separatorHoverColor: "#c9daf4" },
         },
-        grid: { horzLines: { color: "#eaf0f8" }, vertLines: { color: "#eef3fa" } },
-        handleScroll: { vertTouchDrag: false },
-        rightPriceScale: { borderColor: "#dce6f3" },
-        localization: { timeFormatter: formatTime },
+        grid: { horzLines: { color: "#edf2f9" }, vertLines: { color: "#f0f4fa" } },
+        rightPriceScale: { borderColor: "#dce6f3", scaleMargins: { top: 0.12, bottom: 0.1 } },
         timeScale: {
-          timeVisible: interval === "1m",
-          secondsVisible: false,
-          borderColor: "#dce6f3",
-          tickMarkFormatter: interval === "1m" ? formatTime : undefined,
+          timeVisible: intraday, secondsVisible: false, borderColor: "#dce6f3", tickMarkFormatter: format.scaleLabel,
+          minBarSpacing: 0.25, fixLeftEdge: true, fixRightEdge: true,
         },
+        crosshair: { vertLine: { color: "#7798c0" }, horzLine: { color: "#7798c0" } },
+        handleScroll: { mouseWheel: false, vertTouchDrag: false },
+        handleScale: { mouseWheel: false, pinch: true },
+        localization: { locale: "ko-KR", timeFormatter: format.label },
       });
-      const price = chart.addSeries(CandlestickSeries, {
-        upColor: UP, wickUpColor: UP, downColor: DOWN, wickDownColor: DOWN, borderVisible: false,
-        priceFormat: { type: "custom", minMove: currency === "USD" ? 0.0001 : 1, formatter: (value) => money(value, currency) },
+      const priceFormat = { type: "custom", minMove: currency === "USD" ? 0.0001 : 1, formatter: format.price };
+      const candle = chart.addSeries(CandlestickSeries, {
+        upColor: UP, wickUpColor: UP, downColor: DOWN, wickDownColor: DOWN, borderVisible: false, priceFormat,
       });
-      const volume = chart.addSeries(HistogramSeries, {
+      const line = chart.addSeries(LineSeries, { color: "#215fc1", visible: false, lineWidth: 2, priceFormat });
+      const volume = hasVolume ? chart.addSeries(HistogramSeries, {
         priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false,
-      }, 1);
-      chart.panes()[1]?.setHeight(68);
-      chart.subscribeCrosshairMove(({ time }) => setSelected(time == null ? null : lookup.current.get(byTime(time)) ?? null));
-      surface.current = { chart, price, volume, hasData: false };
+      }, 1) : null;
+      if (volume) {
+        volume.getPane().setStretchFactor(0.26);
+        volume.priceScale().applyOptions({ scaleMargins: { top: 0.16, bottom: 0 } });
+      }
+
+      const updateSelection = ({ time, sourceEvent }) => {
+        if (!sourceEvent && time != null) return;
+        pointerTime = tradingTime(time) ?? null;
+        if (!selectionFrame) {
+          selectionFrame = requestAnimationFrame(() => {
+            selectionFrame = 0;
+            setSelectedTime(pointerTime);
+          });
+        }
+      };
+      const cancelPointerSelection = () => {
+        cancelAnimationFrame(selectionFrame);
+        selectionFrame = 0;
+      };
+      chart.subscribeCrosshairMove(updateSelection);
+      chart.subscribeClick(updateSelection);
+      chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+        const length = surface.current?.bars.length ?? 0;
+        if (!range || !length) return;
+        const first = Math.max(0, Math.ceil(range.from));
+        const last = Math.min(length - 1, Math.floor(range.to));
+        setVisible((old) => (old?.[0] === first && old?.[1] === last ? old : [first, last]));
+      });
+      surface.current = { chart, candle, line, volume, bars: [], cancelPointerSelection };
+
+      return () => {
+        surface.current = null;
+        cancelPointerSelection();
+        chart.remove();
+      };
     } catch {
       chart?.remove();
       setFailed(true);
-      return;
     }
-    return () => {
-      surface.current = null;
-      chart.remove();
-    };
-  }, [currency, exchangeTime, interval]);
+  }, [currency, format, hasVolume, intraday]);
 
   useEffect(() => {
     const view = surface.current;
     if (!view) return;
-    const range = view.hasData ? view.chart.timeScale().getVisibleRange() : null;
-    lookup.current = new Map(bars.map((bar) => [bar.time, bar]));
-    view.price.setData(bars.map(({ volume, ...bar }) => bar));
-    view.volume.setData(bars.filter((bar) => bar.volume !== null).map((bar) => ({
-      time: bar.time, value: bar.volume, color: bar.close >= bar.open ? "#f4c1cc" : "#b9d4fa",
+    const scale = view.chart.timeScale();
+    const timeRange = scale.getVisibleRange();
+    const logical = scale.getVisibleLogicalRange();
+    const previousLatest = view.bars.at(-1)?.time;
+    view.bars = bars;
+    view.candle.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+    view.line.setData(bars.map(({ time, close }) => ({ time, value: close })));
+    view.volume?.setData(bars.filter(({ volume }) => volume != null).map(({ time, volume, close, open }) => ({
+      time, value: volume, color: close >= open ? "#e2a4b2" : "#a6c4eb",
     })));
-    if (range && bars.length) view.chart.timeScale().setVisibleRange(range);
-    else if (bars.length) view.chart.timeScale().fitContent();
-    view.hasData = bars.length > 0;
-  }, [bars, currency, interval]);
+    if (timeRange && logical && tradingTime(timeRange.to) === previousLatest) {
+      showRecent(scale, bars.length, Math.round(logical.to - logical.from));
+    } else if (timeRange) {
+      scale.setVisibleRange(timeRange);
+    } else {
+      showRecent(scale, bars.length, host.current.clientWidth < 460 ? 30 : 60);
+    }
+  }, [bars, currency, format, hasVolume, intraday]);
 
-  const active = (selected && lookup.current.get(selected.time)) || bars.at(-1);
+  useEffect(() => {
+    const view = surface.current;
+    view?.candle.applyOptions({ visible: style === "candle" });
+    view?.line.applyOptions({ visible: style === "line" });
+  }, [currency, format, hasVolume, intraday, style]);
+
+  function updateWindow(zoom, slide = 0) {
+    const scale = surface.current?.chart.timeScale();
+    const range = scale?.getVisibleLogicalRange();
+    if (!range) return;
+    const width = range.to - range.from;
+    const nextRight = range.to + slide * width * 0.65;
+    setWindow(scale, bars.length, nextRight - width * zoom, nextRight);
+  }
+
+  function clearSelection() {
+    surface.current?.cancelPointerSelection();
+    surface.current?.chart.clearCrosshairPosition();
+    setSelectedTime(null);
+  }
+
+  function revealRecent(count) {
+    const scale = surface.current?.chart.timeScale();
+    if (scale) showRecent(scale, bars.length, count);
+    clearSelection();
+  }
+
+  function selectByKey(event) {
+    if (!navigationKeys.includes(event.key) || !surface.current) return;
+    event.preventDefault();
+    const { chart, candle, line, cancelPointerSelection } = surface.current;
+    if (event.key === "Escape") {
+      clearSelection();
+      setKeyboardAnnouncement("");
+      return;
+    }
+    cancelPointerSelection();
+    const last = bars.length - 1;
+    let next = index;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = last;
+    if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
+    if (event.key === "ArrowRight") next = Math.min(last, index + 1);
+    const bar = bars[next];
+    const scale = chart.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (range && (next < range.from || next > range.to)) {
+      const half = (range.to - range.from) / 2;
+      setWindow(scale, bars.length, next - half, next + half);
+    }
+    chart.setCrosshairPosition(bar.close, bar.time, style === "line" ? line : candle);
+    setSelectedTime(bar.time);
+    setKeyboardAnnouncement(`${format.label(bar.time)}, 종가 ${format.price(bar.close)}`);
+  }
+
   return (
-    <figure className="paper-chart">
-      {active && (
-        <figcaption className="paper-chart-values">
-          <span>{timeLabel(active.time)}</span>
-          <span>시가 <strong>{money(active.open, currency)}</strong></span>
-          <span>고가 <strong>{money(active.high, currency)}</strong></span>
-          <span>저가 <strong>{money(active.low, currency)}</strong></span>
-          <span>종가 <strong>{money(active.close, currency)}</strong></span>
-          <span>거래량 <strong>{active.volume === null ? "—" : volumeFormat.format(active.volume)}</strong></span>
-        </figcaption>
+    <figure className="paper-chart market-chart">
+      <CandleOverview active={bars[index]} previous={bars[index - 1]} selected={indices.has(selectedTime)} format={format} />
+      {!failed && (
+        <div className="market-chart-tools">
+          <div className="market-chart-switch" role="group" aria-label="차트 유형">
+            <button type="button" aria-pressed={style === "candle"} onClick={() => setStyle("candle")}>캔들</button>
+            <button type="button" aria-pressed={style === "line"} onClick={() => setStyle("line")}>라인</button>
+          </div>
+          <div className="market-chart-switch" role="group" aria-label="표시 구간">
+            {recentRanges.filter((count) => count < bars.length).map((count) => (
+              <button type="button" key={count} aria-label={`최근 ${count}개 봉`} onClick={() => revealRecent(count)}>{count}개</button>
+            ))}
+            <button type="button" onClick={() => revealRecent(bars.length)}>전체</button>
+          </div>
+        </div>
       )}
-      <div className="paper-chart-canvas" ref={host} role="img" aria-label="시가·고가·저가·종가 캔들과 거래량 차트" hidden={failed} />
-      {(failed || !bars.length) && <p className="paper-notice">{failed ? "이 브라우저에서 차트를 표시하지 못했어요." : "표시할 봉 데이터가 없어요."}</p>}
-      {!failed && bars.length > 0 && <button type="button" className="paper-quiet" onClick={() => surface.current?.chart.timeScale().scrollToRealTime()}>최근 봉 보기</button>}
+      <span id={instructions} className="market-chart-a11y">왼쪽과 오른쪽 방향키로 봉을 선택하세요. Home과 End는 첫 봉과 최근 봉으로 이동합니다.</span>
+      <span className="market-chart-a11y" aria-live="polite">{keyboardAnnouncement}</span>
+      <div ref={host} className="paper-chart-canvas market-chart-canvas" tabIndex={failed ? undefined : 0} role="group"
+        aria-label={`${name} 가격${hasVolume ? " 및 거래량" : ""} 차트`} aria-describedby={instructions}
+        hidden={failed} onKeyDown={selectByKey} onBlur={() => setKeyboardAnnouncement("")} />
+      {failed ? <p className="paper-notice" role="status">이 브라우저에서 차트를 표시하지 못했어요.</p> : (
+        <div className="market-chart-footer">
+          {limits.high > 0 && (
+            <p className="market-chart-extremes"><span>구간 최고 <strong>{format.price(limits.high)}</strong></span>
+              <span>구간 최저 <strong>{format.price(limits.low)}</strong></span></p>
+          )}
+          <div className="market-chart-move" role="group" aria-label="차트 화면 조절">
+            <button type="button" aria-label="이전 구간" onClick={() => updateWindow(1, -1)}><ChevronLeftIcon aria-hidden="true" /></button>
+            <button type="button" aria-label="다음 구간" onClick={() => updateWindow(1, 1)}><ChevronRightIcon aria-hidden="true" /></button>
+            <button type="button" aria-label="차트 확대" onClick={() => updateWindow(0.75)}><MagnifyingGlassPlusIcon aria-hidden="true" /></button>
+            <button type="button" aria-label="차트 축소" onClick={() => updateWindow(1.35)}><MagnifyingGlassMinusIcon aria-hidden="true" /></button>
+            <button type="button" onClick={() => {
+              surface.current?.chart.timeScale().scrollToRealTime();
+              clearSelection();
+            }}>최근 봉</button>
+          </div>
+        </div>
+      )}
     </figure>
   );
+}
+
+export default function FinancialChart({ candles, instrument, interval }) {
+  const intraday = interval === "1m";
+  const bars = useMemo(() => normalizeCandles(candles, intraday), [candles, intraday]);
+  if (!bars.length) return <p className="paper-notice" role="status">표시할 차트 데이터가 없어요.</p>;
+  return <ChartSurface bars={bars} instrument={instrument} intraday={intraday} />;
 }

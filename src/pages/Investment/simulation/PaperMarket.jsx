@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowDownIcon, ArrowUpIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { PaperOrderForm } from "./PaperCommands";
@@ -111,7 +111,7 @@ function BookLevels({ title, icon, side, currency, levels = [] }) {
   );
 }
 
-function InstrumentView({ instrument, account, family, onAccountChanged }) {
+function InstrumentView({ instrument, account, family, onAccountChanged, detailSection }) {
   const [interval, setInterval] = useState("1d");
   const [pricingRevision, setPricingRevision] = useState(0);
   const [chartRevision, setChartRevision] = useState(0);
@@ -132,10 +132,10 @@ function InstrumentView({ instrument, account, family, onAccountChanged }) {
 
   return (
     <div className="paper-market-detail" aria-label={`${instrument.name} 종목 상세`}>
-      <section className="paper-panel paper-detail-panel">
+      <section ref={detailSection} className="paper-panel paper-detail-panel" aria-labelledby="paper-instrument-title" tabIndex={-1}>
         <div className="paper-detail-header">
           <StockMark instrument={instrument} />
-          <div><h2>{instrument.name}</h2><p className="paper-muted">{instrument.symbol} · {instrument.venue} · {instrument.currency}</p></div>
+          <div><h2 id="paper-instrument-title">{instrument.name}</h2><p className="paper-muted">{instrument.symbol} · {instrument.venue} · {instrument.currency}</p></div>
         </div>
         <div className="paper-quote">
           {quote.data && (
@@ -163,7 +163,7 @@ function InstrumentView({ instrument, account, family, onAccountChanged }) {
             {candle.data && (
               <Suspense fallback={<p role="status" className="paper-notice">차트를 그리는 중이에요.</p>}>
                 <p className="paper-muted paper-chart-source">{sourceLabel(candle.data.source)} · {instrument.currency === "USD" ? "미국 동부 시간" : "한국 시간"}{candle.data.delayed ? " · 지연 시세" : ""}</p>
-                <PaperChart key={interval} candles={candle.data.items} interval={interval} currency={instrument.currency} />
+                <PaperChart key={interval} candles={candle.data.items} interval={interval} instrument={instrument} />
               </Suspense>
             )}
           </section>
@@ -183,6 +183,8 @@ export default function PaperMarket({ account, family, onAccountChanged }) {
   const [search, setSearch] = useState(query);
   const [paging, setPaging] = useState(null);
   const [revision, setRevision] = useState(0);
+  const detailSection = useRef(null);
+  const requestedInstrument = useRef(null);
   const market = Object.hasOwn(validMarkets, params.get("market")) ? params.get("market") : "";
   const assetType = Object.hasOwn(validAssets, params.get("assetType")) ? params.get("assetType") : "";
 
@@ -201,6 +203,12 @@ export default function PaperMarket({ account, family, onAccountChanged }) {
   const fallback = usePaperData(selected && !inList ? paperUrl(`/market/instruments/${encodeURIComponent(selected)}`) : null, revision);
   const instrument = inList ?? fallback.data;
 
+  useEffect(() => {
+    if (!instrument || requestedInstrument.current !== instrument.id) return;
+    requestedInstrument.current = null;
+    detailSection.current?.focus();
+  }, [instrument]);
+
   function setParam(name, value) {
     const next = new URLSearchParams(params);
     if (name !== "instrument" && (params.get(name) || "") !== value) next.delete("instrument");
@@ -209,14 +217,23 @@ export default function PaperMarket({ account, family, onAccountChanged }) {
     setParams(next);
   }
 
+  function selectInstrument(id) {
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      if (instrument?.id === id) detailSection.current?.focus();
+      else requestedInstrument.current = id;
+    }
+    setParam("instrument", id);
+  }
+
   return (
     <div className="paper-explorer">
-      <InstrumentList selected={selected} onSelect={(id) => setParam("instrument", id)}
+      <InstrumentList selected={selected} onSelect={selectInstrument}
         request={request} onRetry={() => setRevision((value) => value + 1)}
         query={query} setQuery={setQuery} market={market} assetType={assetType} onFilter={setParam}
         page={page} setPage={(next) => setPaging({ searchKey, page: next })} />
       {instrument ? (
-        <InstrumentView key={instrument.id} instrument={instrument} account={account} family={family} onAccountChanged={onAccountChanged} />
+        <InstrumentView key={instrument.id} instrument={instrument} account={account} family={family}
+          onAccountChanged={onAccountChanged} detailSection={detailSection} />
       ) : (
         <ResourceState request={fallback} pendingText="종목 정보를 불러오는 중이에요." onRetry={() => setRevision((value) => value + 1)} />
       )}
