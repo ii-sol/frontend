@@ -5,6 +5,7 @@
 <p align="center">이번 용돈으로 무엇을 할지, 솔과 함께 생각해 봐요.</p>
 <p align="center">
   <a href="https://sinhan-isol.site/child/"><strong>자녀 데모 열기</strong></a> ·
+  <a href="#화면으로-보는-기능">화면으로 보는 기능</a> ·
   <a href="https://github.com/ii-sol/frontend-B">보호자 웹</a> ·
   <a href="https://github.com/ii-sol/isol-backend">백엔드</a> ·
   <a href="https://github.com/ii-sol/isol-backend/tree/develop/isol/ops/e2e">검증 가이드</a>
@@ -13,6 +14,40 @@
 ## 오늘의 돈을 스스로 관리하는 법
 
 초등학생부터 중학생까지, 가족과 함께 금융을 연습하는 iSOL의 자녀 화면입니다. 하고 싶은 미션으로 용돈을 벌거나 부모님에게 필요한 돈을 요청하고, 돈 캘린더와 저축 목표에서 선택의 결과를 돌아볼 수 있어요.
+
+## 화면으로 보는 기능
+
+검증용 가족 계정으로 실행한 화면입니다. 캡처를 누르면 큰 화면으로 볼 수 있어요. 모의투자 화면의 가격과 잔액은 데모 데이터입니다.
+
+### 자녀 홈
+
+지금 쓸 수 있는 용돈과 저축 목표를 확인하고, 송금·입출금 내역과 자주 쓰는 활동으로 이동해요.
+
+[![솔 캐릭터와 용돈 잔액, 계좌 입출금 버튼, 저축 목표가 보이는 자녀 홈](docs/demo/home.webp)](docs/demo/home.webp)
+
+### 돈 캘린더
+
+날짜를 선택하면 그날 받은 용돈, 대출 지급과 상환 내역을 볼 수 있어요. 직접 쓴 돈은 **지출 기록**에서 추가해요.
+
+[![선택한 날짜의 용돈 3,300원과 대출 지급·상환을 월간 달력 옆에서 보여 주는 돈 캘린더](docs/demo/money-calendar.webp)](docs/demo/money-calendar.webp)
+
+### 모의투자
+
+국내·미국 주식과 ETF를 시가총액순으로 살펴봐요. 일봉·분봉, 거래량, 호가를 읽고, 원화와 달러를 가상으로 환전해 주문을 연습해요.
+
+[![미국 주식의 프리마켓 시세, 분봉·거래량 차트, 달러 모의 주문 화면](docs/demo/stock-market.webp)](docs/demo/stock-market.webp)
+
+### 모바일에서 요청하고 연습하기
+
+| 가족에게 송금 | 용돈 요청 |
+| :---: | :---: |
+| <a href="docs/demo/family-transfer.webp"><img src="docs/demo/family-transfer.webp" width="196" alt="연결된 가족의 이름과 일부를 가린 계좌번호가 보이는 송금 화면"></a><br>보호자를 골라<br>계좌번호 없이 송금해요. | <a href="docs/demo/allowance-request.webp"><img src="docs/demo/allowance-request.webp" width="196" alt="요청 금액, 받는 보호자, 요청 이유를 보여 주는 용돈 요청 검토 화면"></a><br>금액과 이유를 확인해<br>보호자에게 요청해요. |
+
+| 미션과 보상 | 생활 금융 연습 |
+| :---: | :---: |
+| <a href="docs/demo/mission.webp"><img src="docs/demo/mission.webp" width="196" alt="받은 미션, 보낸 미션, 진행 중인 미션이 나뉘어 있는 화면"></a><br>미션 응답과<br>보상 상태를 확인해요. | <a href="docs/demo/finance-practice.webp"><img src="docs/demo/finance-practice.webp" width="196" alt="낯선 결제 요청에 어떻게 대응할지 고르는 생활 금융 문제"></a><br>거스름돈과 낯선 결제를<br>가상 문제로 풀어봐요. |
+
+## 기능 한눈에 보기
 
 | 화면 | 할 수 있는 일 |
 | --- | --- |
